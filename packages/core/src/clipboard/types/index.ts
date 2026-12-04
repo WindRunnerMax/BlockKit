@@ -25,8 +25,10 @@ export type CopyContext = {
 export type DeserializeContext = {
   /** Delta 目标 */
   delta: Delta;
-  /** HTML 基准 */
+  /** HTML 基准节点 */
   html: Node;
+  /** 父节点 */
+  parent: Node | null;
   /** FILE 基准 */
   files?: File[];
 };

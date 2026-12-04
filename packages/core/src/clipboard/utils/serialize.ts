@@ -1,6 +1,7 @@
 import { EOL } from "@block-kit/delta";
 
 import { NODE_KEY } from "../../model/types";
+import { isMatchBlockTag } from "./deserialize";
 
 /**
  * 序列化 HTML 到 文本
@@ -25,7 +26,7 @@ export const getTextContent = (node: Node): string => {
   node.childNodes.forEach(child => {
     texts.push(getTextContent(child));
   });
-  if (node instanceof Element && node.getAttribute(NODE_KEY)) {
+  if (node instanceof Element && (node.getAttribute(NODE_KEY) || isMatchBlockTag(node))) {
     texts.push(EOL);
   }
   return texts.join("");

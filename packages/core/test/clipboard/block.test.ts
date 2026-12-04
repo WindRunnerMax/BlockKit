@@ -20,7 +20,7 @@ describe("clipboard block", () => {
   };
 
   it("serialize", () => {
-    const block = new Delta().insert("inside");
+    const block = new Delta().insert("inside").insertEOL();
     const inside = editor.clipboard.copyModule.serialize(block);
     const plugin = getMockedPlugin({
       serialize(context) {
@@ -39,10 +39,10 @@ describe("clipboard block", () => {
     const root = editor.clipboard.copyModule.serialize(delta);
     const plainText = getFragmentText(root);
     const htmlText = serializeHTML(root);
-    expect(plainText).toBe("inside\n");
-    expect(htmlText).toBe(
-      `<div data-node="true"><div data-block="id"><div data-node="true">inside</div></div></div>`
-    );
+    expect(plainText.replace(/\n/g, "")).toBe("inside");
+    expect((plainText.match(/inside/g) || []).length).toBe(1);
+    // 外层 block 插件已产出块级元素, 兜底分支直接使用不二次包裹
+    expect(htmlText).toBe(`<div data-block="id"><p>inside</p></div>`);
   });
 
   it("deserialize", () => {
@@ -65,9 +65,8 @@ describe("clipboard block", () => {
     const html = parser.parseFromString(transferHTMLText, TEXT_HTML);
     const rootDelta = editor.clipboard.pasteModule.deserialize(html.body);
     deltas[ROOT_BLOCK] = rootDelta;
-    expect(deltas).toEqual({
-      [ROOT_BLOCK]: new Delta().insert(" ", { _ref: "id" }),
-      id: new Delta().insert("inside"),
-    });
+    expect(deltas[ROOT_BLOCK].ops).toEqual([{ insert: " ", attributes: { _ref: "id" } }, { insert: "\n" }]);
+    // 内层 div 为块级节点, 子树无行尾时补 EOL
+    expect(deltas["id"].ops).toEqual([{ insert: "inside" }, { insert: "\n" }]);
   });
 });

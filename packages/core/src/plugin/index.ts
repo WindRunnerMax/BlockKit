@@ -96,7 +96,8 @@ export class Plugin {
     for (const plugin of plugins) {
       try {
         const fn = plugin[key] as (v: CallerMap[T]) => CallerMap[T];
-        const next = fn && isFunction(fn) && fn(context);
+        // 绑定插件实例, 保证插件方法内可通过 this 访问自身状态
+        const next = fn && isFunction(fn) && fn.call(plugin, context);
         if (next) {
           context = next;
         }

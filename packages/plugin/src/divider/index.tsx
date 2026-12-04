@@ -1,13 +1,18 @@
 import "./styles/index.scss";
 
-import type { CMDPayload, Editor } from "@block-kit/core";
-import { Point, Range } from "@block-kit/core";
+import type {
+  CMDPayload,
+  DeserializeContext,
+  Editor,
+  SerializeContext,
+} from "@block-kit/core";
+import { isMatchHTMLTag, Point, Range } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";
 import type { ReactLeafContext } from "@block-kit/react";
 import { Void } from "@block-kit/react";
 import { EditorPlugin } from "@block-kit/react";
-import { Bind, TRULY } from "@block-kit/utils";
+import { Bind, isHTMLElement, TRULY } from "@block-kit/utils";
 import type { ReactNode } from "react";
 
 import { SelectionHOC } from "../shared/components/selection";
@@ -57,6 +62,23 @@ export class DividerPlugin extends EditorPlugin {
 
   public match(attrs: AttributeMap): boolean {
     return !!attrs[DIVIDER_KEY];
+  }
+
+  public serialize(context: SerializeContext): SerializeContext {
+    const { op } = context;
+    if (!op.attributes || !op.attributes[DIVIDER_KEY]) return context;
+    const hr = document.createElement("hr");
+    hr.setAttribute("data-node", "true");
+    context.html = hr;
+    return context;
+  }
+
+  public deserialize(context: DeserializeContext): DeserializeContext {
+    const { html } = context;
+    if (!isHTMLElement(html) || !isMatchHTMLTag(html, "hr")) return context;
+    // 分割线自身即为完整行内容
+    context.delta = new Delta().insert(" ", { [DIVIDER_KEY]: TRULY }).insertEOL();
+    return context;
   }
 
   public renderLeaf(context: ReactLeafContext): ReactNode {

@@ -5,7 +5,6 @@ import type { ClipboardTransfer } from "@block-kit/utils";
 import { Clipboard, TEXT_HTML, TEXT_PLAIN } from "@block-kit/utils";
 
 import type { Editor } from "../../editor";
-import { NODE_KEY } from "../../model/types";
 import { CALLER_TYPE } from "../../plugin/types";
 import type { CopyContext, SerializeContext } from "../types";
 import { TEXT_DOC } from "../types";
@@ -60,13 +59,8 @@ export class Copy {
       if (isEOLOp(op)) {
         const context: SerializeContext = { op, html: lineFragment };
         this.editor.plugin.call(CALLER_TYPE.SERIALIZE, context);
-        let lineNode = context.html as HTMLElement;
-        // 最外层非块级元素, 需要包裹一层 div 行标签
-        if (!isMatchBlockTag(lineNode)) {
-          lineNode = document.createElement("div");
-          lineNode.setAttribute(NODE_KEY, "true");
-          lineNode.appendChild(context.html);
-        }
+        // 未被子插件接管为块级元素时, 用 <p> 作为普通段落行容器
+        const lineNode = this.normalizeLineNode(context.html);
         root.appendChild(lineNode);
         lineFragment = document.createDocumentFragment();
         continue;
@@ -77,20 +71,26 @@ export class Copy {
       this.editor.plugin.call(CALLER_TYPE.SERIALIZE, context);
       lineFragment.appendChild(context.html);
     }
-    // 如果 delta 不以 \n 结尾, 需要兜底处理行结构格式
+    // 如果 delta 不以 \n 结尾, 说明是行内片段, 直接输出内联内容(不包块级行容器)
     if (lineFragment.childNodes.length) {
       const op: Op = { insert: EOL };
       const context: SerializeContext = { op, html: lineFragment };
       this.editor.plugin.call(CALLER_TYPE.SERIALIZE, context);
-      let lineNode = context.html as HTMLElement;
-      if (!isMatchBlockTag(lineNode)) {
-        lineNode = document.createElement("div");
-        lineNode.setAttribute(NODE_KEY, "true");
-        lineNode.appendChild(context.html);
-      }
-      lineNode.appendChild(context.html);
-      root.appendChild(lineNode);
+      root.appendChild(context.html);
     }
     return root as T;
+  }
+
+  /**
+   * 规整行节点
+   * - 子插件已产出块级元素则直接使用
+   * - 否则用 <p> 包裹内联内容, 作为标准段落行
+   * @param html 行内容
+   */
+  protected normalizeLineNode(html: Node): Node {
+    if (isMatchBlockTag(html)) return html;
+    const paragraph = document.createElement("p");
+    paragraph.appendChild(html);
+    return paragraph;
   }
 }

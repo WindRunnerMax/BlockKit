@@ -1,9 +1,8 @@
-declare global {
-  interface Window {
-    Selection: typeof Selection["constructor"];
-    DataTransfer: typeof DataTransfer["constructor"];
-    Node: typeof Node["constructor"];
-  }
+interface Window {
+  Selection: typeof Selection["constructor"];
+  DataTransfer: typeof DataTransfer["constructor"];
+  Node: typeof Node["constructor"];
+  MSStream: boolean;
 }
 
 declare namespace NodeJS {

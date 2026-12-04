@@ -31,12 +31,52 @@ describe("clipboard bold", () => {
       },
     });
     editor.plugin.register([plugin]);
-    const delta = new Delta().insert("Hello", { bold: "true" }).insert("World");
+    const delta = new Delta().insert("Hello", { bold: "true" }).insert("World").insertEOL();
     const root = editor.clipboard.copyModule.serialize(delta);
     const plainText = getFragmentText(root);
     const htmlText = serializeHTML(root);
     expect(plainText).toBe("HelloWorld");
-    expect(htmlText).toBe(`<div data-node="true"><strong>Hello</strong>World</div>`);
+    expect(htmlText).toBe(`<p><strong>Hello</strong>World</p>`);
+  });
+
+  it("serialize inline without EOL", () => {
+    const plugin = getMockedPlugin({
+      serialize(context) {
+        if (context.op.attributes?.bold) {
+          const strong = document.createElement("strong");
+          strong.appendChild(context.html);
+          context.html = strong;
+        }
+        return context;
+      },
+    });
+    editor.plugin.register([plugin]);
+    // 无尾 EOL, 视为行内片段
+    const delta = new Delta().insert("1", { bold: "true" }).insert("2");
+    const root = editor.clipboard.copyModule.serialize(delta);
+    const htmlText = serializeHTML(root);
+    // 不包块级行容器, 直接内联输出
+    expect(htmlText).toBe(`<strong>1</strong>2`);
+  });
+
+  it("serialize line with EOL", () => {
+    const plugin = getMockedPlugin({
+      serialize(context) {
+        if (context.op.attributes?.bold) {
+          const strong = document.createElement("strong");
+          strong.appendChild(context.html);
+          context.html = strong;
+        }
+        return context;
+      },
+    });
+    editor.plugin.register([plugin]);
+    // 带尾 EOL, 视为完整行
+    const delta = new Delta().insert("1", { bold: "true" }).insert("2").insertEOL();
+    const root = editor.clipboard.copyModule.serialize(delta);
+    const htmlText = serializeHTML(root);
+    // 包标准段落 <p>
+    expect(htmlText).toBe(`<p><strong>1</strong>2</p>`);
   });
 
   it("deserialize", () => {
@@ -59,7 +99,9 @@ describe("clipboard bold", () => {
     const transferHTMLText = `<div><strong>Hello</strong>World</div>`;
     const html = parser.parseFromString(transferHTMLText, TEXT_HTML);
     const rootDelta = editor.clipboard.pasteModule.deserialize(html.body);
-    const delta = new Delta().insert("Hello", { bold: "true" }).insert("World");
-    expect(rootDelta).toEqual(delta);
+    // 块级 div 会兜底补行尾 EOL
+    expect(rootDelta.ops[0]).toEqual({ insert: "Hello", attributes: { bold: "true" } });
+    expect(rootDelta.ops[1]).toEqual({ insert: "World" });
+    expect(rootDelta.ops[2]).toEqual({ insert: "\n" });
   });
 });

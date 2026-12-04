@@ -12,6 +12,11 @@ export {
   isMatchBlockTag,
   isMatchHTMLTag,
 } from "./clipboard/utils/deserialize";
+export {
+  getFragmentText,
+  getTextContent,
+  serializeHTML,
+} from "./clipboard/utils/serialize";
 export { Command } from "./command";
 export type { CMDFunc, CMDPayload } from "./command/types";
 export { Editor } from "./editor";

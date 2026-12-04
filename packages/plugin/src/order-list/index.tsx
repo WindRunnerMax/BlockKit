@@ -1,5 +1,11 @@
-import type { CMDPayload, Editor } from "@block-kit/core";
-import { EDITOR_EVENT, Point, RawPoint } from "@block-kit/core";
+import type {
+  CMDPayload,
+  CopyContext,
+  DeserializeContext,
+  Editor,
+  SerializeContext,
+} from "@block-kit/core";
+import { EDITOR_EVENT, Point, Priority, RawPoint } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";
 import type { ReactLineContext } from "@block-kit/react";
@@ -10,12 +16,23 @@ import type { ReactNode } from "react";
 
 import { LIST_TYPE_KEY } from "../bullet-list/types";
 import { INDENT_LEVEL_KEY } from "../indent/types";
+import {
+  countListLevel,
+  createLineNode,
+  deserializeList,
+  getElement,
+  mergeListLines,
+  setDataAttr,
+} from "../shared/utils/clipboard";
 import { preventContextEvent } from "../shared/utils/dom";
 import { isEmptyLine, isKeyCode } from "../shared/utils/is";
 import { LIST_RESTART_KEY, LIST_START_KEY, ORDER_LIST_KEY, ORDER_LIST_TYPE } from "./types";
 import { isOrderList } from "./utils/is";
 import { applyNewOrderList } from "./utils/serial";
 import { OrderListView } from "./view/list";
+
+/** 有序列表插件序列化优先级 */
+const ORDER_LIST_SERIALIZE_PRIORITY = 241;
 
 export class OrderListPlugin extends EditorPlugin {
   public key = ORDER_LIST_KEY;
@@ -32,6 +49,52 @@ export class OrderListPlugin extends EditorPlugin {
 
   public match(attrs: AttributeMap): boolean {
     return isOrderList(attrs);
+  }
+
+  @Priority(ORDER_LIST_SERIALIZE_PRIORITY)
+  public serialize(context: SerializeContext): SerializeContext {
+    const { op } = context;
+    if (!op.attributes || !isOrderList(op.attributes)) return context;
+    const element = createLineNode("div");
+    element.appendChild(context.html);
+    setDataAttr(element, "list", ORDER_LIST_TYPE);
+    const level = Number(op.attributes[INDENT_LEVEL_KEY]) || 0;
+    level && setDataAttr(element, INDENT_LEVEL_KEY, String(level));
+    const start = op.attributes[LIST_START_KEY];
+    start && setDataAttr(element, "list-start", start);
+    context.html = element;
+    return context;
+  }
+
+  public willSetToClipboard(context: CopyContext): CopyContext {
+    // 将相邻的有序列表行合并为真实嵌套的 ol/li 结构
+    mergeListLines(context.html, ORDER_LIST_TYPE);
+    return context;
+  }
+
+  public deserialize(context: DeserializeContext): DeserializeContext {
+    const { html } = context;
+    const element = getElement(html);
+    if (!element) return context;
+    // 仅在 ol 容器节点处整体解析, 避免子节点后序遍历产生的行错乱
+    if (element.tagName.toLowerCase() !== "ol") return context;
+    const delta = new Delta();
+    deserializeList(element, delta, countListLevel(element) - 1, ORDER_LIST_TYPE, inline =>
+      this.editor.clipboard.pasteModule.deserialize(this.wrapInline(inline))
+    );
+    context.delta = delta;
+    return context;
+  }
+
+  /**
+   * 将行内节点包裹为容器便于复用反序列化
+   * - 使用非块级 span, 避免触发块级节点兜底补 EOL
+   * @param inline
+   */
+  protected wrapInline(inline: Node[]): Node {
+    const container = document.createElement("span");
+    inline.forEach(node => container.appendChild(node.cloneNode(true)));
+    return container;
   }
 
   public renderLine(context: ReactLineContext): ReactNode {

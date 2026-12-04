@@ -1,12 +1,18 @@
-import type { Editor, PasteContext } from "@block-kit/core";
+import type {
+  DeserializeContext,
+  Editor,
+  PasteContext,
+  SerializeContext,
+} from "@block-kit/core";
 import type { CMDPayload } from "@block-kit/core";
+import { applyMarker, isMatchHTMLTag } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { getOpLength } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";
 import type { ReactLeafContext, ReactWrapLeafContext } from "@block-kit/react";
 import { EditorPlugin } from "@block-kit/react";
 import { InjectWrapKeys } from "@block-kit/react";
-import { Bind } from "@block-kit/utils";
+import { Bind, isHTMLElement, TRULY } from "@block-kit/utils";
 
 import { LINK_BLANK_KEY, LINK_KEY, LINK_TEMP_KEY } from "./types";
 import { LINK_REG } from "./utils/constant";
@@ -38,6 +44,33 @@ export class LinkPlugin extends EditorPlugin {
     if (!range || attrs) {
       return void 0;
     }
+  }
+
+  public serialize(context: SerializeContext): SerializeContext {
+    const { op, html } = context;
+    const link = op.attributes && op.attributes[LINK_KEY];
+    if (!link) return context;
+    const anchor = document.createElement("a");
+    anchor.setAttribute("href", link);
+    anchor.setAttribute("title", link);
+    anchor.setAttribute("rel", "noreferrer");
+    anchor.setAttribute("target", op.attributes![LINK_BLANK_KEY] ? "_blank" : "_self");
+    anchor.appendChild(html);
+    context.html = anchor;
+    return context;
+  }
+
+  public deserialize(context: DeserializeContext): DeserializeContext {
+    const { delta, html } = context;
+    if (!isHTMLElement(html) || !isMatchHTMLTag(html, "a")) return context;
+    const href = html.getAttribute("href");
+    if (!href) return context;
+    const attributes: AttributeMap = { [LINK_KEY]: href };
+    if (html.getAttribute("target") === "_blank") {
+      attributes[LINK_BLANK_KEY] = TRULY;
+    }
+    applyMarker(delta, attributes);
+    return context;
   }
 
   public willApplyPasteDelta(context: PasteContext): PasteContext {

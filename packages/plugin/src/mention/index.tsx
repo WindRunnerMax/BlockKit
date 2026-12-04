@@ -1,10 +1,12 @@
 import "./styles/index.scss";
 
-import type { Editor } from "@block-kit/core";
+import type { DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
+import { Delta } from "@block-kit/delta";
 import type { ReactLeafContext } from "@block-kit/react";
 import { Embed } from "@block-kit/react";
 import { EditorPlugin } from "@block-kit/react";
+import { isHTMLElement, TRULY } from "@block-kit/utils";
 import type { ReactNode } from "react";
 
 import { SuggestModule } from "./modules/suggest";
@@ -25,6 +27,27 @@ export class MentionPlugin extends EditorPlugin {
 
   public match(attrs: AttributeMap): boolean {
     return !!attrs[MENTION_KEY];
+  }
+
+  public serialize(context: SerializeContext): SerializeContext {
+    const { op } = context;
+    const attrs = op.attributes;
+    const name = attrs && attrs[MENTION_NAME];
+    if (!attrs || !attrs[MENTION_KEY] || !name) return context;
+    const span = document.createElement("span");
+    span.setAttribute("data-mention", name);
+    span.textContent = `@${name}`;
+    context.html = span;
+    return context;
+  }
+
+  public deserialize(context: DeserializeContext): DeserializeContext {
+    const { html } = context;
+    if (!isHTMLElement(html)) return context;
+    const name = html.getAttribute("data-mention");
+    if (!name) return context;
+    context.delta = new Delta().insert(" ", { [MENTION_KEY]: TRULY, [MENTION_NAME]: name });
+    return context;
   }
 
   public renderLeaf(context: ReactLeafContext): ReactNode {

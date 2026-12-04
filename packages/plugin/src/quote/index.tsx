@@ -1,18 +1,22 @@
 import "./styles/index.scss";
 
-import type { CMDPayload, Editor } from "@block-kit/core";
-import { EDITOR_EVENT, Point, RawPoint } from "@block-kit/core";
+import type { CMDPayload, DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
+import { applyLineMarker, EDITOR_EVENT, isMatchHTMLTag, Point, Priority, RawPoint } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";
 import type { ReactWrapLineContext } from "@block-kit/react";
 import { EditorPlugin, InjectWrapKeys } from "@block-kit/react";
 import type { EventContext } from "@block-kit/utils";
-import { Bind, KEY_CODE, NIL, TRULY } from "@block-kit/utils";
+import { Bind, isHTMLElement, KEY_CODE, NIL, TRULY } from "@block-kit/utils";
 import type { ReactNode } from "react";
 
+import { createLineNode } from "../shared/utils/clipboard";
 import { preventContextEvent } from "../shared/utils/dom";
 import { isEmptyLine, isKeyCode } from "../shared/utils/is";
 import { QUOTE_KEY } from "./types";
+
+/** 引用插件序列化优先级 */
+const QUOTE_SERIALIZE_PRIORITY = 230;
 
 export class QuotePlugin extends EditorPlugin {
   public key = QUOTE_KEY;
@@ -29,6 +33,23 @@ export class QuotePlugin extends EditorPlugin {
 
   public match(attrs: AttributeMap): boolean {
     return !!attrs[QUOTE_KEY];
+  }
+
+  @Priority(QUOTE_SERIALIZE_PRIORITY)
+  public serialize(context: SerializeContext): SerializeContext {
+    const { op } = context;
+    if (!op.attributes || !op.attributes[QUOTE_KEY]) return context;
+    const element = createLineNode("blockquote");
+    element.appendChild(context.html);
+    context.html = element;
+    return context;
+  }
+
+  public deserialize(context: DeserializeContext): DeserializeContext {
+    const { delta, html } = context;
+    if (!isHTMLElement(html) || !isMatchHTMLTag(html, "blockquote")) return context;
+    applyLineMarker(delta, { [QUOTE_KEY]: TRULY });
+    return context;
   }
 
   @InjectWrapKeys(QUOTE_KEY)

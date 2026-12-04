@@ -32,15 +32,17 @@ describe("clipboard image", () => {
       },
     });
     editor.plugin.register([plugin]);
-    const delta = new Delta().insert(" ", {
-      image: "true",
-      src: "https://example.com/image.png",
-    });
+    const delta = new Delta()
+      .insert(" ", {
+        image: "true",
+        src: "https://example.com/image.png",
+      })
+      .insertEOL();
     const root = editor.clipboard.copyModule.serialize(delta);
     const plainText = getFragmentText(root);
     const htmlText = serializeHTML(root);
     expect(plainText).toBe("");
-    expect(htmlText).toBe(`<div data-node="true"><img src="https://example.com/image.png"></div>`);
+    expect(htmlText).toBe(`<p><img src="https://example.com/image.png"></p>`);
   });
 
   it("deserialize", () => {
@@ -62,7 +64,8 @@ describe("clipboard image", () => {
     const transferHTMLText = `<img src="https://example.com/image.png"></img>`;
     const html = parser.parseFromString(transferHTMLText, TEXT_HTML);
     const rootDelta = editor.clipboard.pasteModule.deserialize(html.body);
+    // 顶层仅单个内联节点, 视为行内片段, 不补 EOL
     const delta = new Delta().insert(" ", { image: "true", src: "https://example.com/image.png" });
-    expect(rootDelta).toEqual(delta);
+    expect(rootDelta.ops).toEqual(delta.ops);
   });
 });

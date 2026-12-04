@@ -1,5 +1,11 @@
-import type { CMDPayload, Editor } from "@block-kit/core";
-import { EDITOR_EVENT, Point, RawPoint } from "@block-kit/core";
+import type {
+  CMDPayload,
+  CopyContext,
+  DeserializeContext,
+  Editor,
+  SerializeContext,
+} from "@block-kit/core";
+import { EDITOR_EVENT, Point, Priority, RawPoint } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";
 import type { ReactLineContext } from "@block-kit/react";
@@ -9,11 +15,22 @@ import { Bind, KEY_CODE, NIL } from "@block-kit/utils";
 import type { ReactNode } from "react";
 
 import { INDENT_LEVEL_KEY } from "../indent/types";
+import {
+  countListLevel,
+  createLineNode,
+  deserializeList,
+  getElement,
+  mergeListLines,
+  setDataAttr,
+} from "../shared/utils/clipboard";
 import { preventContextEvent } from "../shared/utils/dom";
 import { isEmptyLine, isKeyCode } from "../shared/utils/is";
 import { BULLET_LIST_KEY, BULLET_LIST_TYPE, LIST_TYPE_KEY } from "./types";
 import { isBulletList } from "./utils/is";
 import { BulletListView } from "./view/list";
+
+/** 无序列表插件序列化优先级 */
+const BULLET_LIST_SERIALIZE_PRIORITY = 240;
 
 export class BulletListPlugin extends EditorPlugin {
   public key = BULLET_LIST_KEY;
@@ -30,6 +47,51 @@ export class BulletListPlugin extends EditorPlugin {
 
   public match(attrs: AttributeMap): boolean {
     return isBulletList(attrs);
+  }
+
+  @Priority(BULLET_LIST_SERIALIZE_PRIORITY)
+  public serialize(context: SerializeContext): SerializeContext {
+    const { op } = context;
+    if (!op.attributes || !isBulletList(op.attributes)) return context;
+    // 单行输出带 data-list 的行节点, 后续在 WILL_SET_CLIPBOARD 阶段合并为嵌套列表
+    const element = createLineNode("div");
+    element.appendChild(context.html);
+    setDataAttr(element, "list", BULLET_LIST_TYPE);
+    const level = Number(op.attributes[INDENT_LEVEL_KEY]) || 0;
+    level && setDataAttr(element, INDENT_LEVEL_KEY, String(level));
+    context.html = element;
+    return context;
+  }
+
+  public willSetToClipboard(context: CopyContext): CopyContext {
+    // 将相邻的无序列表行合并为真实嵌套的 ul/li 结构
+    mergeListLines(context.html, BULLET_LIST_TYPE);
+    return context;
+  }
+
+  public deserialize(context: DeserializeContext): DeserializeContext {
+    const { html } = context;
+    const element = getElement(html);
+    if (!element) return context;
+    // 仅在 ul 容器节点处整体解析, 避免子节点后序遍历产生的行错乱
+    if (element.tagName.toLowerCase() !== "ul") return context;
+    const delta = new Delta();
+    deserializeList(element, delta, countListLevel(element) - 1, BULLET_LIST_TYPE, inline =>
+      this.editor.clipboard.pasteModule.deserialize(this.wrapInline(inline))
+    );
+    context.delta = delta;
+    return context;
+  }
+
+  /**
+   * 将行内节点包裹为容器便于复用反序列化
+   * - 使用非块级 span, 避免触发块级节点兜底补 EOL
+   * @param inline
+   */
+  protected wrapInline(inline: Node[]): Node {
+    const container = document.createElement("span");
+    inline.forEach(node => container.appendChild(node.cloneNode(true)));
+    return container;
   }
 
   public renderLine(context: ReactLineContext): ReactNode {

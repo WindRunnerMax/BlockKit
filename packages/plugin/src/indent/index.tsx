@@ -1,14 +1,18 @@
-import type { Editor } from "@block-kit/core";
-import { EDITOR_EVENT, Point, RawPoint } from "@block-kit/core";
+import type { DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
+import { applyLineMarker, EDITOR_EVENT, Point, Priority, RawPoint } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";
 import type { ReactLineContext } from "@block-kit/react";
 import { EditorPlugin } from "@block-kit/react";
 import { Bind, KEY_CODE } from "@block-kit/utils";
 
+import { ensureLineNode, getDataAttr, isLineContainer, toNumber } from "../shared/utils/clipboard";
 import { isKeyCode } from "../shared/utils/is";
 import type { IndentOptions } from "./types";
 import { INDENT_LEVEL_KEY } from "./types";
+
+/** 缩进插件序列化优先级 */
+const INDENT_SERIALIZE_PRIORITY = 199;
 
 export class IndentPlugin extends EditorPlugin {
   public key = INDENT_LEVEL_KEY;
@@ -28,6 +32,35 @@ export class IndentPlugin extends EditorPlugin {
 
   public match(attrs: AttributeMap): boolean {
     return !!attrs[INDENT_LEVEL_KEY];
+  }
+
+  @Priority(INDENT_SERIALIZE_PRIORITY)
+  public serialize(context: SerializeContext): SerializeContext {
+    const { op } = context;
+    const level = toNumber((op.attributes && op.attributes[INDENT_LEVEL_KEY]) || null, 0);
+    if (!level) return context;
+    const element = ensureLineNode(context, "div");
+    element.style.paddingLeft = `${level * this.offset}px`;
+    element.setAttribute(`data-${INDENT_LEVEL_KEY}`, String(level));
+    return context;
+  }
+
+  public deserialize(context: DeserializeContext): DeserializeContext {
+    const { delta, html } = context;
+    if (!isLineContainer(html)) return context;
+    // data 属性优先, 其次尝试从 padding-left 还原缩进层级
+    const dataLevel = getDataAttr(html, INDENT_LEVEL_KEY);
+    let level = dataLevel === null ? null : toNumber(dataLevel, 0);
+    if (level === null) {
+      const padding = toNumber(
+        (html as HTMLElement).style.paddingLeft.replace("px", ""),
+        NaN
+      );
+      level = Number.isNaN(padding) ? null : Math.round(padding / this.offset);
+    }
+    if (!level) return context;
+    applyLineMarker(delta, { [INDENT_LEVEL_KEY]: String(level) });
+    return context;
   }
 
   public renderLine(context: ReactLineContext): React.ReactNode {

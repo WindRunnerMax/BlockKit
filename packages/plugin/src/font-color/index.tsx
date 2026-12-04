@@ -1,9 +1,11 @@
-import type { Editor } from "@block-kit/core";
+import type { DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
+import { applyMarker } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import type { ReactLeafContext } from "@block-kit/react";
 import { EditorPlugin } from "@block-kit/react";
 import type { ReactNode } from "react";
 
+import { getStyleValue } from "../shared/utils/clipboard";
 import { FONT_COLOR_KEY } from "./types";
 
 export class FontColorPlugin extends EditorPlugin {
@@ -20,6 +22,25 @@ export class FontColorPlugin extends EditorPlugin {
 
   public match(attrs: AttributeMap): boolean {
     return !!attrs[FONT_COLOR_KEY];
+  }
+
+  public serialize(context: SerializeContext): SerializeContext {
+    const { op, html } = context;
+    const color = op.attributes && op.attributes[FONT_COLOR_KEY];
+    if (!color) return context;
+    const span = document.createElement("span");
+    span.style.color = color;
+    span.appendChild(html);
+    context.html = span;
+    return context;
+  }
+
+  public deserialize(context: DeserializeContext): DeserializeContext {
+    const { delta, html } = context;
+    const color = getStyleValue(html, "color");
+    if (!color) return context;
+    applyMarker(delta, { [FONT_COLOR_KEY]: color });
+    return context;
   }
 
   public renderLeaf(context: ReactLeafContext): ReactNode {
