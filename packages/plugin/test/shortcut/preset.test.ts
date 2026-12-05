@@ -4,7 +4,7 @@ import { KEY_CODE } from "@block-kit/utils";
 
 import { LIST_TYPE_KEY } from "../../src/bullet-list/types";
 import { HEADING_KEY } from "../../src/heading/types";
-import { LIST_START_KEY, ORDER_LIST_KEY } from "../../src/order-list/types";
+import { LIST_START_KEY } from "../../src/order-list/types";
 import { QUOTE_KEY } from "../../src/quote/types";
 import { PRESET_SHORTCUT } from "../../src/shortcut/modules/preset";
 import { matchLineMarker } from "../../src/shortcut/utils/marker";
@@ -37,12 +37,6 @@ const execPreset = (key: string, editor: Editor) => {
   const sel = editor.selection.get();
   const result = func(event, { editor, keys: {}, sel });
   return { result, event };
-};
-
-/** 获取首行的行级属性 */
-const getLineAttributes = (editor: Editor) => {
-  const line = editor.state.block.getLine(0)!;
-  return line.attributes;
 };
 
 /** 获取首行的文本 */

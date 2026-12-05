@@ -5,7 +5,13 @@ import { DIVIDER_KEY } from "../../src/divider/types";
 import { EmojiPlugin } from "../../src/emoji";
 import { EMOJI_KEY } from "../../src/emoji/types";
 import { ImagePlugin } from "../../src/image";
-import { IMAGE_HEIGHT, IMAGE_KEY, IMAGE_SCALE, IMAGE_SRC, IMAGE_WIDTH } from "../../src/image/types";
+import {
+  IMAGE_HEIGHT,
+  IMAGE_KEY,
+  IMAGE_SCALE,
+  IMAGE_SRC,
+  IMAGE_WIDTH,
+} from "../../src/image/types";
 import { MentionPlugin } from "../../src/mention";
 import { MENTION_KEY, MENTION_NAME } from "../../src/mention/types";
 import { createEditor, expectSubset, htmlToDelta, roundTrip, serializeToHTML } from "./utils";

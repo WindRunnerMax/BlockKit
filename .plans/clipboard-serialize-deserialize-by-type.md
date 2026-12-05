@@ -230,6 +230,20 @@
   按 `data-indent-level` 组装真实嵌套的 `<ul>/<ol>` 与 `<li>`；有序列表透传 `<ol start>`。
   同一层级的多行各自新建 `<li>`，更深层级嵌套到上一级 `<li>` 内。
   合并时展开内层行包装 `div[data-node]`，避免 `<li>` 内出现多余 div。
+- **合并类型注册（WeakMap 懒注册，通用化命名）**：
+  - shared 中维护 `const MERGE_TAGS = new WeakMap<object, MergeTagMap>()`，以 **Editor 实例为 key**（多实例隔离、销毁可回收），
+    `MergeTagMap = Record<string, string>`（合并类型 → 容器标签）。
+  - **懒注册**：列表插件构造时调用 `registerMergeTag(editor, type, tag)`（bullet→`ul`、order→`ol`），
+    仅首次为该 editor 创建映射，后续复用。
+  - `willSetToClipboard` 调用 `getMergeTags(editor)`（O(1) 查 WeakMap）取映射，传给 `mergeListLines(root, typeTags)`；
+    **不再每次遍历插件列表**。
+  - 命名通用化（非 list 专用）：`registerMergeTag` / `getMergeTags` / `MergeTagMap`，
+    用户其它“需合并行”的场景也可注册复用。
+  - `mergeListLines` 一次扫描按每行 `data-list` 查表：表内类型建对应 `ul/ol` 合并，表外类型原样保留。
+    -> 只注册 bullet 时 order 行不合并；只注册 order 时 bullet 行不合并；都注册时各管各类型。
+  - **幂等短路**：若顶层已无待合并的 `data-list` 行（已被第一个插件合并），直接返回，避免两插件重复合并；
+    栈元素带 `type`，同层级类型切换时重新开列表。
+  - **对外暴露**：`index.ts` 仅导出 `getMergeTags`、`registerMergeTag` 及类型 `MergeTagMap`，供用户自定义插件注册行合并。
 - **反序列化**：列表插件在 `ul`/`ol` 容器节点上整体解析（不依赖后序累积的子节点 delta，避免行错乱），
   通过 `deserializeList` 依据 `<li>` 及其嵌套子列表展开为逐行 delta：
   - 行文本由 `parseInline` 复用 `pasteModule.deserialize` 解析（保留粗体/链接等叶级标记）；
@@ -294,8 +308,19 @@
 - Void：`divider` / `image`（`data-scale`）/ `mention` / `emoji`（`em-emoji`）。
 - 行级插件序列化优先级：indent(199) < align(200) < line-height(201) < heading(220) < quote(230) < bullet(240) < order(241)。
 - 不新增段落插件（普通行由 core `copy.ts` 统一输出 `<p>`、`paste.ts` 统一补 EOL）。
+- `index.ts` 仅对外暴露 `getMergeTags` / `registerMergeTag` / `MergeTagMap`（行合并注册），其余剪贴板工具内部使用。
 
-### 9.2 测试
+### 9.2 列表合并性能结论（jsdom 实测，2000 项）
+
+- `mergeListLines` 为 **O(N) 单次扫描**（栈维护层级），非 N²、非多遍整树遍历。
+- 合并类型注册用 WeakMap 懒注册，`getMergeTags` 为 O(1)，无每次遍历插件列表开销。
+- 实测：连续 2000 项 merge ≈ 140ms；两段 ≈ 120ms；交替 bullet/order（极端）≈ 220ms。
+- 关键结论：jsdom 原生 DOM 基准（create+append 2000 li）仅 16ms，merge 剩余耗时主要为 jsdom 模拟 DOM 的固定开销
+  （createElement / getAttribute / appendChild / 节点 detach），**真实浏览器原生实现会快一个数量级**。
+- 已做的低风险优化：`appendContent` 用 `firstChild` 循环（免 `Array.from`）、`li`/`ul`/`ol` 去掉冗余 `NODE_KEY`、
+  末尾清空用 `while(firstChild) removeChild`（jsdom 下比 `replaceChildren` 便宜）。收益有限，算法层面已到下限。
+
+### 9.3 测试
 
 - `plugin/test/clipboard/`：`utils.ts`（往返/序列化/反序列化工具）+ `leaf` / `line` / `void` / `compose` / `inline` 五个测试文件，28 个用例。
 - `inline.test.ts`：行内选区不包块级、往返无回车、整行保留 `<p>`+EOL、多行保留换行。
@@ -303,7 +328,7 @@
 - core 既有 `bold` / `image` / `block` 测试已同步更新期望（普通行 `<p>`、块级补 EOL）。
 - 结果：core 177 通过；plugin 52 通过；两端 `tsc` 无错误。
 
-### 9.3 测试目标说明
+### 9.4 测试目标说明
 
 - 内部复制粘贴走 `TEXT_DOC`（delta JSON）不经过 HTML，无往返问题。
 - HTML 序列化/反序列化的目标是**跨富文本互导**：正向输出标准可识别 HTML，反向吃入外部 HTML。

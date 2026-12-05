@@ -4,16 +4,16 @@ import { AlignPlugin } from "../../src/align";
 import { ALIGN_KEY } from "../../src/align/types";
 import { BulletListPlugin } from "../../src/bullet-list";
 import { LIST_TYPE_KEY } from "../../src/bullet-list/types";
-import { HEADING_KEY } from "../../src/heading/types";
 import { HeadingPlugin } from "../../src/heading";
-import { INDENT_LEVEL_KEY } from "../../src/indent/types";
+import { HEADING_KEY } from "../../src/heading/types";
 import { IndentPlugin } from "../../src/indent";
-import { LINE_HEIGHT_KEY } from "../../src/line-height/types";
+import { INDENT_LEVEL_KEY } from "../../src/indent/types";
 import { LineHeightPlugin } from "../../src/line-height";
-import { LIST_START_KEY } from "../../src/order-list/types";
+import { LINE_HEIGHT_KEY } from "../../src/line-height/types";
 import { OrderListPlugin } from "../../src/order-list";
-import { QUOTE_KEY } from "../../src/quote/types";
+import { LIST_START_KEY } from "../../src/order-list/types";
 import { QuotePlugin } from "../../src/quote";
+import { QUOTE_KEY } from "../../src/quote/types";
 import {
   createEditor,
   expectSubset,
@@ -63,13 +63,11 @@ describe("clipboard line marks", () => {
 
   it("round trips align / line-height / indent", () => {
     const editor = createLineEditor();
-    const delta = new Delta()
-      .insert("text")
-      .insertEOL({
-        [ALIGN_KEY]: "center",
-        [LINE_HEIGHT_KEY]: "2",
-        [INDENT_LEVEL_KEY]: "2",
-      });
+    const delta = new Delta().insert("text").insertEOL({
+      [ALIGN_KEY]: "center",
+      [LINE_HEIGHT_KEY]: "2",
+      [INDENT_LEVEL_KEY]: "2",
+    });
     const res = roundTrip(editor, delta);
     expectSubset(getLineAttributes(res, 0), {
       [ALIGN_KEY]: "center",
@@ -140,10 +138,7 @@ describe("clipboard line marks", () => {
 
   it("deserializes external ul/ol", () => {
     const editor = createLineEditor();
-    const res = htmlToDelta(
-      editor,
-      `<ul><li>one</li><li>two<ul><li>child</li></ul></li></ul>`
-    );
+    const res = htmlToDelta(editor, `<ul><li>one</li><li>two<ul><li>child</li></ul></li></ul>`);
     expect(getLineAttributes(res, 0)[LIST_TYPE_KEY]).toBe("bullet");
     expect(getLineAttributes(res, 1)[LIST_TYPE_KEY]).toBe("bullet");
     expect(getLineAttributes(res, 2)[LIST_TYPE_KEY]).toBe("bullet");

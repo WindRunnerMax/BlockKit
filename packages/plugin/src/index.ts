@@ -48,6 +48,7 @@ export { QuotePlugin } from "./quote";
 export { QUOTE_KEY } from "./quote/types";
 export { SelectionHOC } from "./shared/components/selection";
 export { SelectionPlugin } from "./shared/modules/selection";
+export { getMergeTags, registerMergeTag } from "./shared/utils/clipboard";
 export { preventContextEvent, scrollIfNeeded } from "./shared/utils/dom";
 export { isEmptyLine, isKeyCode } from "./shared/utils/is";
 export { Shortcut } from "./shortcut";

@@ -57,6 +57,9 @@ export const BLOCK_TAG_NAME = [
   "video",
 ];
 
+/** 块结构标记集合, 用于 O(1) 判定 */
+export const BLOCK_TAG_SET = new Set(BLOCK_TAG_NAME);
+
 /**
  * Delta 原地应用标记
  * @param delta
@@ -98,7 +101,7 @@ export const applyLineMarker = (delta: Delta, attributes: AttributeMap) => {
  * @param key
  */
 export const isMatchHTMLTag = (node: Node, key: string) => {
-  return isDOMElement(node) && node.tagName.toLocaleLowerCase() === key.toLocaleLowerCase();
+  return isDOMElement(node) && node.tagName.toLowerCase() === key.toLowerCase();
 };
 
 /**
@@ -107,5 +110,5 @@ export const isMatchHTMLTag = (node: Node, key: string) => {
  */
 export const isMatchBlockTag = (node: Node) => {
   if (!isDOMElement(node)) return false;
-  return BLOCK_TAG_NAME.some(name => isMatchHTMLTag(node, name));
+  return BLOCK_TAG_SET.has(node.tagName.toLowerCase());
 };

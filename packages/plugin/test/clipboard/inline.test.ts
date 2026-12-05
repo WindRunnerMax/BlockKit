@@ -2,8 +2,8 @@ import { Delta } from "@block-kit/delta";
 
 import { BoldPlugin } from "../../src/bold";
 import { BOLD_KEY } from "../../src/bold/types";
-import { HEADING_KEY } from "../../src/heading/types";
 import { HeadingPlugin } from "../../src/heading";
+import { HEADING_KEY } from "../../src/heading/types";
 import { createEditor, htmlToDelta, roundTrip, serializeToHTML } from "./utils";
 
 /** 构造带基础插件编辑器 */

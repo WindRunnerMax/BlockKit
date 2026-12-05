@@ -9,9 +9,7 @@ import { BULLET_LIST_TYPE, LIST_TYPE_KEY } from "../../src/bullet-list/types";
  * 构造无序列表编辑器, 首行为 `一级无序列表`
  */
 const createListEditor = () => {
-  const delta = new Delta()
-    .insert("一级无序列表")
-    .insertEOL({ [LIST_TYPE_KEY]: BULLET_LIST_TYPE });
+  const delta = new Delta().insert("一级无序列表").insertEOL({ [LIST_TYPE_KEY]: BULLET_LIST_TYPE });
   const editor = new Editor({ delta });
   // 插件构造时从静态属性注入编辑器实例
   CorePlugin.editor = editor;
@@ -59,7 +57,12 @@ describe("bullet list ime keydown", () => {
     const lines = editor.state.block.getLines();
     expect(lines.length).toBe(1);
     expect(lines[0].attributes[LIST_TYPE_KEY]).toBe(BULLET_LIST_TYPE);
-    expect(lines[0].getLeaves().filter(leaf => !leaf.eol)[0].getText()).toBe(text + "你");
+    expect(
+      lines[0]
+        .getLeaves()
+        .filter(leaf => !leaf.eol)[0]
+        .getText()
+    ).toBe(text + "你");
   });
 
   it("handle enter after composing end", () => {

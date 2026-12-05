@@ -65,7 +65,10 @@ describe("clipboard block", () => {
     const html = parser.parseFromString(transferHTMLText, TEXT_HTML);
     const rootDelta = editor.clipboard.pasteModule.deserialize(html.body);
     deltas[ROOT_BLOCK] = rootDelta;
-    expect(deltas[ROOT_BLOCK].ops).toEqual([{ insert: " ", attributes: { _ref: "id" } }, { insert: "\n" }]);
+    expect(deltas[ROOT_BLOCK].ops).toEqual([
+      { insert: " ", attributes: { _ref: "id" } },
+      { insert: "\n" },
+    ]);
     // 内层 div 为块级节点, 子树无行尾时补 EOL
     expect(deltas["id"].ops).toEqual([{ insert: "inside" }, { insert: "\n" }]);
   });

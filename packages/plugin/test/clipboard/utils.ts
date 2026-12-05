@@ -9,10 +9,7 @@ import { TEXT_HTML } from "@block-kit/utils";
  * @param delta 初始内容
  * @param plugins 待注册的插件工厂
  */
-export const createEditor = (
-  delta: Delta,
-  plugins: Array<(editor: Editor) => CorePlugin> = []
-) => {
+export const createEditor = (delta: Delta, plugins: Array<(editor: Editor) => CorePlugin> = []) => {
   const editor = new EditorClass({ delta });
   // 插件构造时从静态属性注入编辑器实例
   CorePlugin.editor = editor;

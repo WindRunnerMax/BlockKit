@@ -1,11 +1,6 @@
 import "./styles/index.scss";
 
-import type {
-  CMDPayload,
-  DeserializeContext,
-  Editor,
-  SerializeContext,
-} from "@block-kit/core";
+import type { CMDPayload, DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
 import { isMatchHTMLTag, Point, Range } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";

@@ -10,16 +10,16 @@ import { DividerPlugin } from "../../src/divider";
 import { DIVIDER_KEY } from "../../src/divider/types";
 import { FontColorPlugin } from "../../src/font-color";
 import { FONT_COLOR_KEY } from "../../src/font-color/types";
-import { HEADING_KEY } from "../../src/heading/types";
 import { HeadingPlugin } from "../../src/heading";
+import { HEADING_KEY } from "../../src/heading/types";
 import { ImagePlugin } from "../../src/image";
 import { IMAGE_KEY, IMAGE_SRC } from "../../src/image/types";
-import { INDENT_LEVEL_KEY } from "../../src/indent/types";
 import { IndentPlugin } from "../../src/indent";
+import { INDENT_LEVEL_KEY } from "../../src/indent/types";
 import { ItalicPlugin } from "../../src/italic";
 import { ITALIC_KEY } from "../../src/italic/types";
-import { LINE_HEIGHT_KEY } from "../../src/line-height/types";
 import { LineHeightPlugin } from "../../src/line-height";
+import { LINE_HEIGHT_KEY } from "../../src/line-height/types";
 import { LinkPlugin } from "../../src/link";
 import { LINK_KEY } from "../../src/link/types";
 import { OrderListPlugin } from "../../src/order-list";
@@ -108,10 +108,13 @@ describe("clipboard compose", () => {
     expectSubset(res.ops.find(op => op.attributes?.[DIVIDER_KEY])!.attributes!, {
       [DIVIDER_KEY]: "true",
     });
-    expectSubset(res.ops.find(op => op.attributes?.[IMAGE_KEY] && op.attributes?.[IMAGE_SRC])!.attributes!, {
-      [IMAGE_KEY]: "true",
-      [IMAGE_SRC]: "https://a.com/x.png",
-    });
+    expectSubset(
+      res.ops.find(op => op.attributes?.[IMAGE_KEY] && op.attributes?.[IMAGE_SRC])!.attributes!,
+      {
+        [IMAGE_KEY]: "true",
+        [IMAGE_SRC]: "https://a.com/x.png",
+      }
+    );
   });
 
   it("preserves inline marks on heading line", () => {
@@ -162,7 +165,11 @@ describe("clipboard compose", () => {
     expect(orderLine.attributes!["list-start"]).toBe("3");
     // 分割线 & 图片
     expect(res.ops.some(op => op.attributes?.[DIVIDER_KEY])).toBe(true);
-    expect(res.ops.some(op => op.attributes?.[IMAGE_KEY] && op.attributes?.["src"] === "https://x.com/i.png")).toBe(true);
+    expect(
+      res.ops.some(
+        op => op.attributes?.[IMAGE_KEY] && op.attributes?.["src"] === "https://x.com/i.png"
+      )
+    ).toBe(true);
   });
 
   it("keeps block structure after round trip via serialize", () => {

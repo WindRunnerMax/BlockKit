@@ -52,10 +52,7 @@ export class IndentPlugin extends EditorPlugin {
     const dataLevel = getDataAttr(html, INDENT_LEVEL_KEY);
     let level = dataLevel === null ? null : toNumber(dataLevel, 0);
     if (level === null) {
-      const padding = toNumber(
-        (html as HTMLElement).style.paddingLeft.replace("px", ""),
-        NaN
-      );
+      const padding = toNumber((html as HTMLElement).style.paddingLeft.replace("px", ""), NaN);
       level = Number.isNaN(padding) ? null : Math.round(padding / this.offset);
     }
     if (!level) return context;

@@ -66,7 +66,12 @@ describe("quote plugin keydown", () => {
     const line = editor.state.block.getLine(0)!;
     expect(line.attributes[QUOTE_KEY]).toBeUndefined();
     // 内容保持不变
-    expect(line.getLeaves().filter(leaf => !leaf.eol)[0].getText()).toBe("引用");
+    expect(
+      line
+        .getLeaves()
+        .filter(leaf => !leaf.eol)[0]
+        .getText()
+    ).toBe("引用");
   });
 
   it("ignore other keys", () => {

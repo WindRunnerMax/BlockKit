@@ -16,13 +16,7 @@ import { StrikePlugin } from "../../src/strike";
 import { STRIKE_KEY } from "../../src/strike/types";
 import { UnderlinePlugin } from "../../src/underline";
 import { UNDERLINE_KEY } from "../../src/underline/types";
-import {
-  createEditor,
-  expectSubset,
-  htmlToDelta,
-  roundTrip,
-  serializeToHTML,
-} from "./utils";
+import { createEditor, expectSubset, htmlToDelta, roundTrip, serializeToHTML } from "./utils";
 
 /** 构造带叶级插件的编辑器 */
 const createLeafEditor = () =>

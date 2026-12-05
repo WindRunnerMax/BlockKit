@@ -20,7 +20,9 @@ import {
   createLineNode,
   deserializeList,
   getElement,
+  getMergeTags,
   mergeListLines,
+  registerMergeTag,
   setDataAttr,
 } from "../shared/utils/clipboard";
 import { preventContextEvent } from "../shared/utils/dom";
@@ -39,6 +41,8 @@ export class BulletListPlugin extends EditorPlugin {
     super();
     editor.command.register(this.key, this.onExec);
     editor.event.on(EDITOR_EVENT.KEY_DOWN, this.onKeyDown);
+    // 懒注册本插件的列表类型与容器标签, 供剪贴板合并使用
+    registerMergeTag(editor, BULLET_LIST_TYPE, "ul");
   }
 
   public destroy(): void {
@@ -47,6 +51,12 @@ export class BulletListPlugin extends EditorPlugin {
 
   public match(attrs: AttributeMap): boolean {
     return isBulletList(attrs);
+  }
+
+  public willSetToClipboard(context: CopyContext): CopyContext {
+    // 合并已注册列表类型的相邻行(幂等, 多个列表插件重复调用时第二次短路)
+    mergeListLines(context.html, getMergeTags(this.editor));
+    return context;
   }
 
   @Priority(BULLET_LIST_SERIALIZE_PRIORITY)
@@ -63,20 +73,17 @@ export class BulletListPlugin extends EditorPlugin {
     return context;
   }
 
-  public willSetToClipboard(context: CopyContext): CopyContext {
-    // 将相邻的无序列表行合并为真实嵌套的 ul/li 结构
-    mergeListLines(context.html, BULLET_LIST_TYPE);
-    return context;
-  }
-
   public deserialize(context: DeserializeContext): DeserializeContext {
     const { html } = context;
     const element = getElement(html);
     if (!element) return context;
     // 仅在 ul 容器节点处整体解析, 避免子节点后序遍历产生的行错乱
     if (element.tagName.toLowerCase() !== "ul") return context;
+    // 嵌套列表由最外层列表递归展开, 此处仅处理最外层, 防止重复解析
+    const level = countListLevel(element);
+    if (level !== 1) return context;
     const delta = new Delta();
-    deserializeList(element, delta, countListLevel(element) - 1, BULLET_LIST_TYPE, inline =>
+    deserializeList(element, delta, 0, BULLET_LIST_TYPE, inline =>
       this.editor.clipboard.pasteModule.deserialize(this.wrapInline(inline))
     );
     context.delta = delta;
@@ -86,11 +93,12 @@ export class BulletListPlugin extends EditorPlugin {
   /**
    * 将行内节点包裹为容器便于复用反序列化
    * - 使用非块级 span, 避免触发块级节点兜底补 EOL
+   * - 直接移动节点(解析后 DOM 即丢弃, 无需克隆)
    * @param inline
    */
   protected wrapInline(inline: Node[]): Node {
     const container = document.createElement("span");
-    inline.forEach(node => container.appendChild(node.cloneNode(true)));
+    inline.forEach(node => container.appendChild(node));
     return container;
   }
 

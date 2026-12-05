@@ -1,7 +1,7 @@
 import type { DeserializeContext, SerializeContext } from "@block-kit/core";
 import { isMatchBlockTag, NODE_KEY } from "@block-kit/core";
-import type { AttributeMap } from "@block-kit/delta";
-import { Delta, EOL } from "@block-kit/delta";
+import type { AttributeMap, Delta } from "@block-kit/delta";
+import { EOL } from "@block-kit/delta";
 import { isDOMElement } from "@block-kit/utils";
 
 /**
@@ -142,31 +142,83 @@ export const getLineIndentLevel = (node: Node): number => {
 };
 
 /**
+ * 合并类型 => 容器标签映射
+ * - key: 行合并类型(如列表的 bullet/order, 或自定义合并场景的类型)
+ * - value: 对应容器标签(如 ul/ol)
+ */
+export type MergeTagMap = Record<string, string>;
+
+/**
+ * 每个编辑器实例对应的合并类型映射缓存
+ * - 以 Editor 为 key 的 WeakMap, 实例销毁可被回收
+ * - 懒注册: 插件构造时首次调用才写入
+ */
+const MERGE_TAGS = new WeakMap<object, MergeTagMap>();
+
+/**
+ * 懒注册行合并类型
+ * - 插件构造时调用, 声明自身合并类型与容器标签
+ * - 仅首次注册该 editor 时创建映射, 后续复用
+ * @param editor 编辑器实例
+ * @param type 合并类型(如 bullet/order)
+ * @param tag 容器标签(如 ul/ol)
+ */
+export const registerMergeTag = (editor: object, type: string, tag: string): void => {
+  let map = MERGE_TAGS.get(editor);
+  if (!map) {
+    map = {};
+    MERGE_TAGS.set(editor, map);
+  }
+  map[type] = tag;
+};
+
+/**
+ * 获取指定编辑器已注册的合并类型映射
+ * @param editor 编辑器实例
+ */
+export const getMergeTags = (editor: object): MergeTagMap => {
+  return MERGE_TAGS.get(editor) || {};
+};
+
+/**
  * 合并相邻列表行节点为真正的嵌套列表结构
  * - 单行序列化时不确定后续行, 因此在 WILL_SET_CLIPBOARD 阶段统一合并
  * - 依据缩进层级构建嵌套的 ul/ol
+ * - 仅合并 typeTags 中声明的类型(即已注册的列表插件), 其余行原样保留
+ * - 幂等: 合并后行节点变为 li(无 data-list), 重复调用不会重复合并
  * @param root 已序列化的根节点
- * @param type 目标列表类型(只合并该类型的行)
+ * @param typeTags 需要合并的列表类型及其标签映射
  */
-export const mergeListLines = (root: Node, type: string): void => {
+export const mergeListLines = (root: Node, typeTags: MergeTagMap): void => {
   const topNodes = Array.from(root.childNodes) as HTMLElement[];
+  // 幂等短路: 已无待合并的列表行时直接返回(避免第二个列表插件重复合并)
+  const hasListLine = topNodes.some(
+    node => isDOMElement(node) && !!typeTags[getLineListType(node) as string]
+  );
+  if (!hasListLine) return;
   const next = document.createDocumentFragment();
-  // 栈结构维护当前打开的多层列表容器, 每层持有 list 与其最近创建的 li
-  const stack: { level: number; list: HTMLElement; item: HTMLElement }[] = [];
-  const tagName = type === "order" ? "ol" : "ul";
+  // 栈结构维护当前打开的多层列表容器, 每层持有类型/层级/list 与其最近创建的 li
+  const stack: { type: string; level: number; list: HTMLElement; item: HTMLElement }[] = [];
   // 创建 li 并挂到指定 list
   const createItem = (list: HTMLElement): HTMLElement => {
+    // li 自身为块级标签, 无需额外 NODE_KEY(节省 DOM 属性写入)
     const li = document.createElement("li");
-    li.setAttribute(NODE_KEY, "true");
     list.appendChild(li);
     return li;
   };
-  const closeAll = () => {
-    stack.length = 0;
+  // 将已打开的列表落盘并清空栈
+  const flush = () => {
+    if (stack.length) {
+      next.appendChild(stack[0].list);
+      stack.length = 0;
+    }
   };
   // 将行节点内容迁移到 li, 并展开内层行包装 div
   const appendContent = (source: Node, item: HTMLElement) => {
-    Array.from(source.childNodes).forEach(child => {
+    // 逐个子节点迁移, 避免 Array.from 数组拷贝
+    let child = source.firstChild;
+    while (child) {
+      const nextChild = child.nextSibling;
       // 展开行级包装 div(如 indent/align 创建的 div[data-node]), 避免 li 内嵌套多余 div
       if (
         isDOMElement(child) &&
@@ -177,30 +229,33 @@ export const mergeListLines = (root: Node, type: string): void => {
       } else {
         item.appendChild(child);
       }
-    });
+      child = nextChild;
+    }
   };
   for (const node of topNodes) {
     const listType = isDOMElement(node) ? getLineListType(node) : null;
-    if (listType !== type) {
-      // 非目标列表行, 先关闭已打开的列表再直接追加
-      if (stack.length) {
-        next.appendChild(stack[0].list);
-        closeAll();
-      }
+    // 未声明该类型(未注册对应插件), 先收尾已打开列表再原样追加
+    const tagName = listType ? typeTags[listType] : undefined;
+    if (!listType || !tagName) {
+      flush();
       next.appendChild(node);
       continue;
     }
     const level = getLineIndentLevel(node);
-    // 移除旧列表栈中层级过高的容器
-    while (stack.length && stack[stack.length - 1].level > level) {
+    // 移除旧列表栈中层级过高或类型不同的容器
+    while (
+      stack.length &&
+      (stack[stack.length - 1].level > level ||
+        (stack[stack.length - 1].level === level && stack[stack.length - 1].type !== listType))
+    ) {
       stack.pop();
     }
     const top = stack[stack.length - 1];
     if (!top || top.level < level) {
       // 需要打开一个更深层级的新列表, 挂到上一级 li 内
+      // ul/ol 自身为块级标签, 无需额外 NODE_KEY
       const list = document.createElement(tagName);
-      list.setAttribute(NODE_KEY, "true");
-      if (type === "order") {
+      if (tagName === "ol") {
         const start = node.getAttribute("data-list-start");
         start && list.setAttribute("start", start);
       }
@@ -210,7 +265,7 @@ export const mergeListLines = (root: Node, type: string): void => {
         next.appendChild(list);
       }
       const item = createItem(list);
-      stack.push({ level, list, item });
+      stack.push({ type: listType, level, list, item });
       // 迁移行节点的子内容到新建的 li
       appendContent(node, item);
       continue;
@@ -220,8 +275,11 @@ export const mergeListLines = (root: Node, type: string): void => {
     top.item = item;
     appendContent(node, item);
   }
-  // 使用合并后的内容替换根节点
-  root.textContent = "";
+  // 清空原节点后整体挂载合并结果
+  // 逐个从头部移除子节点, 在 jsdom 下比 replaceChildren 更快
+  while (root.firstChild) {
+    root.removeChild(root.firstChild);
+  }
   root.appendChild(next);
 };
 
@@ -312,5 +370,5 @@ const LIST_START_KEY = "list-start";
 /** 缩进层级 key */
 const INDENT_LEVEL_KEY = "indent-level";
 
-export { EOL, NODE_KEY, isDOMElement };
+export { EOL, isDOMElement, NODE_KEY };
 export type { DeserializeContext, SerializeContext };

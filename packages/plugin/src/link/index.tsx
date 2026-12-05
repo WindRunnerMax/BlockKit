@@ -1,9 +1,4 @@
-import type {
-  DeserializeContext,
-  Editor,
-  PasteContext,
-  SerializeContext,
-} from "@block-kit/core";
+import type { DeserializeContext, Editor, PasteContext, SerializeContext } from "@block-kit/core";
 import type { CMDPayload } from "@block-kit/core";
 import { applyMarker, isMatchHTMLTag } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";

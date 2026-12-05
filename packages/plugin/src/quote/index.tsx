@@ -1,7 +1,14 @@
 import "./styles/index.scss";
 
 import type { CMDPayload, DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
-import { applyLineMarker, EDITOR_EVENT, isMatchHTMLTag, Point, Priority, RawPoint } from "@block-kit/core";
+import {
+  applyLineMarker,
+  EDITOR_EVENT,
+  isMatchHTMLTag,
+  Point,
+  Priority,
+  RawPoint,
+} from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";
 import type { ReactWrapLineContext } from "@block-kit/react";
