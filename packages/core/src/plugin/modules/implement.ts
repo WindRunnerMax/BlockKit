@@ -19,11 +19,15 @@ export abstract class CorePlugin {
   /** 避免自动注入编辑器实例的异常抛出 */
   public static preventInjectEditorError: boolean = false;
 
-  constructor() {
-    if (!new.target.preventInjectEditorError && !CorePlugin.editor) {
+  /**
+   * 构造函数
+   * @param editor 显式传入的 Editor 编辑器实例, 缺省时回退静态注入
+   */
+  constructor(editor?: Editor) {
+    if (!editor && !new.target.preventInjectEditorError && !CorePlugin.editor) {
       throw new Error(`${this} - Miss Editor Container`);
     }
-    this.editor = CorePlugin.editor!;
+    this.editor = editor || CorePlugin.editor!;
   }
   /**
    * 插件唯一标识

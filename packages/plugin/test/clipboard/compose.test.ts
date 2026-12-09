@@ -172,6 +172,30 @@ describe("clipboard compose", () => {
     ).toBe(true);
   });
 
+  it("deserializes external HTML with data noise stripped", () => {
+    const editor = createFullEditor();
+    // 来自飞书剪贴板, 已精简: 保留 DOM 层级与行内 style, 去除 data-*/class 与末尾 JSON 记录 span
+    const html = `<div><h3>12312ABC</h3><blockquote><div>123<strong>123</strong>12</div></blockquote><div>312<span style="color:rgb(222,120,2);background-color:rgba(255,246,122,0.8)">3123</span>12<em>3</em>12</div></div>`;
+    const res = htmlToDelta(editor, html);
+    // 第 1 行: 三级标题
+    expect(getLineText(res, 0)).toBe("12312ABC");
+    expect(getLineAttributes(res, 0)[HEADING_KEY]).toBe("h3");
+    // 第 2 行: 引用, 且保留粗体
+    expect(getLineText(res, 1)).toBe("12312312");
+    expect(getLineAttributes(res, 1)[QUOTE_KEY]).toBe("true");
+    const boldOp = res.ops.find(op => op.attributes?.[BOLD_KEY]);
+    expect(boldOp && boldOp.insert).toBe("123");
+    // 第 3 行: 普通段落, 保留前景色与斜体
+    expect(getLineText(res, 2)).toBe("312312312312");
+    expect(getLineAttributes(res, 2)[HEADING_KEY]).toBeUndefined();
+    const colorOp = res.ops.find(op => op.attributes?.[FONT_COLOR_KEY]);
+    expect(colorOp && colorOp.insert).toBe("3123");
+    const italicOp = res.ops.find(op => op.attributes?.[ITALIC_KEY]);
+    expect(italicOp && italicOp.insert).toBe("3");
+    // 三行结构
+    expect(res.ops.filter(op => op.insert === "\n").length).toBe(3);
+  });
+
   it("keeps block structure after round trip via serialize", () => {
     const editor = createFullEditor();
     const delta = new Delta()

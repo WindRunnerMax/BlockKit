@@ -68,7 +68,6 @@ export class BlockEditor {
     this.lookup = new Lookup(this);
     this.perform = new Perform(this);
     this.input = new Input(this);
-    this.plugin = new Plugin(this);
     this.history = new History(this);
     this.rect = new Rect(this);
     this.clipboard = new Clipboard(this);

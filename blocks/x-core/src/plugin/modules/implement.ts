@@ -13,15 +13,20 @@ import type {
 export abstract class CorePlugin {
   /** 插件注册编辑器容器 */
   public static editor: BlockEditor | null = null;
+  /** 避免自动注入编辑器实例的异常抛出 */
+  public static preventInjectEditorError: boolean = false;
   /** 自动注入编辑器实例 */
   protected editor!: BlockEditor;
 
-  /** 构造函数 */
-  constructor() {
-    if (!CorePlugin.editor) {
+  /**
+   * 构造函数
+   * @param editor 显式传入的 BlockEditor 编辑器实例, 缺省时回退静态注入
+   */
+  constructor(editor?: BlockEditor) {
+    if (!editor && !new.target.preventInjectEditorError && !CorePlugin.editor) {
       throw new Error(`${this} - Miss Editor Container`);
     }
-    this.editor = CorePlugin.editor;
+    this.editor = editor || CorePlugin.editor!;
   }
 
   /**
