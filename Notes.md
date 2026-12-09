@@ -1619,6 +1619,8 @@ document.onselectionchange = () => {
 
 说起来，`VSCode`的包管理则是挺有趣的管理，`VSC`是开源的应用，在其中提取了核心的`monaco-editor-core`包。然后这个包会作为`monaco-editor`的`dev`依赖，在打包的时候会将其打包到`monaco-editor`中，`monaco-editor`则是重新包装了`core`来让编辑器可以运行在浏览器`web`容器内，这样就可以实现`web`版的`VSCode`。
 
+输入法本身实际上还有个特殊的客户端状态实现，也就是在`Composing`的时候，输入框内部是有临时候选字符(合成串)的，这种临时状态不应该被协同出去。然后，输入法候选字符的位置还可以通过左右键来切换，这种情况下在自绘选区、`Canvas`绘制时，需要隐藏`input`的`selectionStart`等`API`来辅助处理候选字符的逻辑选区。
+
 - <https://developer.mozilla.org/zh-CN/docs/Web/API/Document/caretRangeFromPoint>
 - <https://github.com/codemirror/codemirror5/blob/b60e456/src/edit/mouse_events.js#L75>
 - <https://github.com/microsoft/vscode/blob/18a64b/src/vs/editor/browser/controller/mouseTarget.ts#L975>
