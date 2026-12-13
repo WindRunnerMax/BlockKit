@@ -1,5 +1,5 @@
-import type { BlockSetLike } from "../../src";
-import { cloneBlockSetLike } from "../../src";
+import type { BlockSetLike } from "../../src/cluster/interface";
+import { cloneBlockSetLike } from "../../src/utils/clone";
 
 describe("clone", () => {
   const blockSet: BlockSetLike = {

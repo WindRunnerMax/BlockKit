@@ -2,6 +2,12 @@ import type { Delta } from "@block-kit/delta";
 import type { P } from "@block-kit/utils/dist/es/types";
 import type { Properties } from "csstype";
 
+import type {
+  CopyContext,
+  DeserializeContext,
+  PasteContext,
+  SerializeContext,
+} from "../../clipboard/types";
 import type { BlockState } from "../../state/modules/state";
 
 /**
@@ -68,3 +74,6 @@ export type CreateTextEditorContext = {
   /** 文本元素 */
   delta: Delta;
 };
+
+/** 剪贴板序列化状态 */
+export type { CopyContext, DeserializeContext, PasteContext, SerializeContext };

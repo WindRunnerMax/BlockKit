@@ -42,7 +42,8 @@ export class BlockConvert {
     }
     for (const key of toDefKeysSet) {
       // 在源定义中不存在, 并且定义值必填的情况下, 需要 insert
-      if (!fromDefKeysSet.has(key) && !isNil(toDef[key])) {
+      // merge 中显式指定的字段交给后续 merge 处理, 避免默认值与 merge 值产生冲突 op
+      if (!fromDefKeysSet.has(key) && !isNil(toDef[key]) && !(merge && key in merge)) {
         changes.push(atom.updateObjectAttr(basic.id, [key], toDef[key]));
       }
     }

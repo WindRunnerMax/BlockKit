@@ -4,6 +4,10 @@
   @include frame-box;
 
   align-items: center;
+  background-color: var(--color-bg-2);
+  border: 1px solid var(--color-border-2);
+  border-radius: 4px;
+  box-shadow: 0 0 4px var(--color-border-2);
   box-sizing: border-box;
   color: rgb(var(--arcoblue-6));
   cursor: pointer;
@@ -11,10 +15,21 @@
   font-size: 16px;
   height: 30px;
   justify-content: center;
+  line-height: 1;
   width: 30px;
 
   &:hover {
     background-color: var(--color-fill-1);
+  }
+
+  &.block-kit-x-nav-icon-disabled {
+    color: var(--color-text-4);
+    cursor: not-allowed;
+    opacity: 0.6;
+
+    &:hover {
+      background-color: transparent;
+    }
   }
 }
 

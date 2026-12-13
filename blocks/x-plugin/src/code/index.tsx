@@ -1,14 +1,22 @@
+import { IconCodeSquare } from "@arco-design/web-react/icon";
 import { Delta } from "@block-kit/delta";
 import { preventContextEvent } from "@block-kit/plugin";
 import type { EventContext } from "@block-kit/utils";
-import { Bind, isKeyCode, KEY_CODE } from "@block-kit/utils";
-import type { CreateTextEditorContext, TextEditor } from "@block-kit/x-core";
+import { Bind, getId, isKeyCode, KEY_CODE } from "@block-kit/utils";
+import type {
+  CreateTextEditorContext,
+  DeserializeContext,
+  SerializeContext,
+} from "@block-kit/x-core";
+import type { TextEditor } from "@block-kit/x-core";
 import { EDITOR_EVENT } from "@block-kit/x-core";
 import { Entry } from "@block-kit/x-core";
 import type { ReactBlockContext } from "@block-kit/x-react";
 import { BlockXPlugin } from "@block-kit/x-react";
 
+import type { NavigatorResult } from "../navigator/types";
 import { BlockConvert } from "../shared/modules/block-convert";
+import { getBlockText } from "../shared/utils/clipboard";
 import { createComplexTextEditor, getBasicTextEditorPlugins } from "../shared/utils/text";
 import { CodeHLPlugin } from "./modules/hl-plugin";
 import { CODE_KEY, DEFINE_CODE_TYPE } from "./types";
@@ -25,6 +33,35 @@ export class CodeXPlugin extends BlockXPlugin {
 
   public destroy(): void {
     this.editor.event.off(EDITOR_EVENT.KEY_DOWN, this.onKeydown);
+  }
+
+  public serialize(context: SerializeContext): boolean {
+    const state = context.state;
+    if (state.type !== CODE_KEY) return false;
+    const pre = document.createElement("pre");
+    const code = document.createElement("code");
+    code.appendChild(document.createTextNode(getBlockText(state.toBlock())));
+    pre.appendChild(code);
+    context.html.appendChild(pre);
+    return true;
+  }
+
+  public deserialize(context: DeserializeContext): boolean {
+    const node = context.html;
+    if (!(node instanceof Element)) return false;
+    if (node.tagName.toLowerCase() !== "pre") return false;
+    const text = node.textContent || "";
+    context.blocks.push({
+      id: getId(20),
+      version: 1,
+      data: {
+        parent: "",
+        type: CODE_KEY,
+        delta: text ? [{ insert: text }] : [],
+        children: [],
+      },
+    });
+    return true;
   }
 
   @Bind
@@ -49,6 +86,15 @@ export class CodeXPlugin extends BlockXPlugin {
         new CodeHLPlugin(),
       ],
     });
+  }
+
+  public renderNavigator(): NavigatorResult {
+    return {
+      icon: context => {
+        if (context.state.type !== CODE_KEY) return void 0;
+        return { el: <IconCodeSquare />, position: "lt" };
+      },
+    };
   }
 
   public renderBlock(context: ReactBlockContext): React.ReactNode {

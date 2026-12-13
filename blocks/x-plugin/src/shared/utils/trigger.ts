@@ -2,7 +2,7 @@ import type React from "react";
 
 export const getPopupPosition = (
   rect: React.MutableRefObject<DOMRect | null>,
-  position: "left" | "lt",
+  position: "left" | "lt" | "right",
   container: HTMLElement,
   popupAlign?: { top: number; left: number }
 ): React.CSSProperties => {
@@ -10,10 +10,11 @@ export const getPopupPosition = (
   const offsetLeft = popupAlign ? popupAlign.left : 0;
   const offsetTop = popupAlign ? popupAlign.top : 0;
   const box = rect.current;
-  const left = box.left + offsetLeft;
+  // right 时以触发元素右侧为基准, 其余以左侧为基准
+  const left = (position === "right" ? box.right : box.left) + offsetLeft;
   let top = box.top + offsetTop;
   // 处理 position 位置
-  if (position === "left") {
+  if (position === "left" || position === "right") {
     top = top + box.height / 2;
   }
   // 处理 container 容器偏移量
@@ -26,6 +27,7 @@ export const getPopupPosition = (
   const TRANSFORM = {
     lt: `translate(-100%, 0)`,
     left: `translate(-100%, -50%)`,
+    right: `translate(0, -50%)`,
   };
   return {
     top: top,

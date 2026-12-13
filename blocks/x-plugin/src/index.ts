@@ -22,6 +22,7 @@ export { useFocusedInState } from "./shared/hooks/use-focus-in";
 export { useRectAdapterEffect } from "./shared/hooks/use-rect-adapter";
 export { BlockConvert } from "./shared/modules/block-convert";
 export { st } from "./shared/modules/shared-types";
+export { getBlockText } from "./shared/utils/clipboard";
 export { getMountRect } from "./shared/utils/dom";
 export { inheritLineProperties } from "./shared/utils/input";
 export { createComplexTextEditor, getBasicTextEditorPlugins } from "./shared/utils/text";

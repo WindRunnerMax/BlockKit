@@ -88,11 +88,14 @@ export class Lookup {
 
   /**
    * 通过 Range 获取 Block 片段
+   * - 块级选区即使折叠(单个块节点)也需要返回该块及其子树
    * @param range
    */
   public getFragment(range?: Range): Block[] | null {
     const at = range || this.editor.selection.get();
-    if (!at || at.isCollapsed) return null;
+    if (!at || at.isEmpty) return null;
+    // 文本选区折叠时没有可复制的内容
+    if (at.isCollapsed && at.isTextRange) return null;
     const blocks: Record<string, Block> = {};
     for (let i = 0, n = at.nodes.length; i < n; ++i) {
       const item = at.nodes[i];

@@ -21,10 +21,15 @@ export const NavMenu: FC<{
     const els: React.ReactNode[] = [];
     for (const func of props.navPlugins.menus) {
       const el = func(props.navContext);
-      els.push(el);
+      el && els.push(el);
     }
     return els;
   }, [props.navContext, props.navPlugins.menus]);
+
+  // 没有菜单项时不渲染弹层, 避免空面板
+  if (!MenuList.length) {
+    return props.children;
+  }
 
   const Menus = (
     <div className="block-kit-x-nav-menus" onMouseDown={e => e.preventDefault()}>

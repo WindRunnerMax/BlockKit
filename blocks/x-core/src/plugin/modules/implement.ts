@@ -6,7 +6,11 @@ import type { TextEditor } from "../types";
 import type {
   BlockContext,
   BlockWrapContext,
+  CopyContext,
   CreateTextEditorContext,
+  DeserializeContext,
+  PasteContext,
+  SerializeContext,
   TextWrapContext,
 } from "../types/context";
 
@@ -68,24 +72,26 @@ export abstract class CorePlugin {
   public willCreateTextEditor?(context: CreateTextEditorContext): TextEditor;
 
   /**
-   * 将 Blocks 序列化为 HTML
+   * 将 Block 序列化为 HTML
+   * - 返回 true 表示已接管该块的序列化
    */
-  public serialize?(context: P.Any): P.Any;
+  public serialize?(context: SerializeContext): P.Any;
 
   /**
-   * 将 HTML 反序列化为 Blocks
+   * 将 HTML 反序列化为 Block
+   * - 返回 true 表示已接管该节点的反序列化
    */
-  public deserialize?(context: P.Any): P.Any;
+  public deserialize?(context: DeserializeContext): P.Any;
 
   /**
    * 内容即将写入剪贴板
    */
-  public willSetToClipboard?(context: P.Any): P.Any;
+  public willSetToClipboard?(context: CopyContext): P.Any;
 
   /**
    * 粘贴的内容即将应用到编辑器
    */
-  public willApplyPasteDelta?(context: P.Any): P.Any;
+  public willApplyPasteDelta?(context: PasteContext): P.Any;
 
   /**
    * 编辑器行结构布局计算后同步调用

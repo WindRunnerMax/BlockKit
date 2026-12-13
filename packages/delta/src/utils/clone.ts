@@ -1,8 +1,8 @@
 import { isNil } from "@block-kit/utils";
 
 import type { AttributeMap } from "../attributes/interface";
-import type { BlockLike, BlockSetLike, DeltaLike } from "../cluster/interface";
-import type { Op, Ops } from "../delta/interface";
+import type { BlockLike, BlockSetLike } from "../cluster/interface";
+import type { DeltaLike, Op, Ops } from "../delta/interface";
 
 /**
  * 克隆属性

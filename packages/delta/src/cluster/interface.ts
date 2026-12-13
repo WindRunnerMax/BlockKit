@@ -15,5 +15,4 @@ export type BlockOption = {
 
 export type BlockLike = Required<BlockOption>;
 export type BlockSetLike = Record<string, BlockLike>;
-export type DeltaLike = Omit<BlockLike, "id" | "type">;
 export type BlockSetOption = Record<string, BlockOption>;

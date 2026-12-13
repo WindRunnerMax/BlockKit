@@ -27,11 +27,11 @@ const blocks: Blocks = {
 describe("iterator walker", () => {
   it("create block tree walker dfs", () => {
     const walker = createBlockTreeWalker(blocks, "root");
-    expect(walker.nextNode()).toBe(blocks.root);
-    expect(walker.nextNode()).toBe(blocks.child1);
-    expect(walker.nextNode()).toBe(blocks.grandchild1);
-    expect(walker.nextNode()).toBe(blocks.child2);
-    expect(walker.nextNode()).toBe(null);
+    expect(walker.next().value).toBe(blocks.root);
+    expect(walker.next().value).toBe(blocks.child1);
+    expect(walker.next().value).toBe(blocks.grandchild1);
+    expect(walker.next().value).toBe(blocks.child2);
+    expect(walker.next().done).toBe(true);
   });
 
   it("create block tree walker dfs iterator", () => {
@@ -52,11 +52,11 @@ describe("iterator walker", () => {
 
   it("create block tree walker bfs", () => {
     const walker = createBlockTreeWalkerBFS(blocks, "root");
-    expect(walker.nextNode()).toBe(blocks.root);
-    expect(walker.nextNode()).toBe(blocks.child1);
-    expect(walker.nextNode()).toBe(blocks.child2);
-    expect(walker.nextNode()).toBe(blocks.grandchild1);
-    expect(walker.nextNode()).toBe(null);
+    expect(walker.next().value).toBe(blocks.root);
+    expect(walker.next().value).toBe(blocks.child1);
+    expect(walker.next().value).toBe(blocks.child2);
+    expect(walker.next().value).toBe(blocks.grandchild1);
+    expect(walker.next().done).toBe(true);
   });
 
   it("create block tree walker bfs iterator", () => {

@@ -14,7 +14,7 @@ export const Trigger: FC<{
   children: ReactElement;
   popup: () => React.ReactNode;
   onContextRef?: TriggerContextRef;
-  position?: "left" | "lt";
+  position?: "left" | "lt" | "right";
   popupVisible?: boolean;
   setPopupVisible?: (visible: boolean) => void;
   popupClassName?: string;

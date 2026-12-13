@@ -1,5 +1,8 @@
 import "./styles/index.scss";
 
+import { IconQuote } from "@arco-design/web-react/icon";
+import { getId } from "@block-kit/utils";
+import type { DeserializeContext, SerializeContext } from "@block-kit/x-core";
 import type { ReactBlockContext } from "@block-kit/x-react";
 import { BlockXModel, BlockXPlugin } from "@block-kit/x-react";
 
@@ -10,6 +13,30 @@ export class QuoteXPlugin extends BlockXPlugin {
   public key: string = QUOTE_KEY;
 
   public destroy(): void {}
+
+  public serialize(context: SerializeContext): boolean {
+    if (context.state.type !== QUOTE_KEY) return false;
+    const el = document.createElement("blockquote");
+    context.html.appendChild(el);
+    return true;
+  }
+
+  public deserialize(context: DeserializeContext): boolean {
+    const node = context.html;
+    if (!(node instanceof Element)) return false;
+    if (node.tagName.toLowerCase() !== "blockquote") return false;
+    // 子块由外层递归处理, 这里仅创建容器块
+    context.blocks.push({
+      id: getId(20),
+      version: 1,
+      data: {
+        parent: "",
+        type: QUOTE_KEY,
+        children: [],
+      },
+    });
+    return true;
+  }
 
   public renderBlock(context: ReactBlockContext): React.ReactNode {
     const state = context.state;
@@ -27,8 +54,9 @@ export class QuoteXPlugin extends BlockXPlugin {
 
   public renderNavigator(): NavigatorResult {
     return {
-      icon: ctx => {
-        if (ctx.block.state.type === QUOTE_KEY) return null;
+      icon: context => {
+        if (context.state.type !== QUOTE_KEY) return void 0;
+        return { el: <IconQuote /> };
       },
     };
   }

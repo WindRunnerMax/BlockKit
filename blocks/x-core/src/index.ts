@@ -1,6 +1,13 @@
 export { BlockEditor } from "./editor/index";
 export type { EditorOptions } from "./editor/types";
 export type {
+  CopyContext,
+  DeserializeContext,
+  PasteContext,
+  SerializeContext,
+} from "./clipboard/types";
+export { TEXT_BLOCK } from "./clipboard/types";
+export type {
   ContentChangeEvent,
   ContentWillChangeEvent,
   EventMap,
@@ -31,8 +38,7 @@ export type {
   BlockWrapContext,
   CreateTextEditorContext,
   TextWrapContext,
-} from "./plugin/types/context";
-export { Schema } from "./schema";
+} from "./plugin/types/context";export { Schema } from "./schema";
 export type { EditorXSchema, XSchemaRule } from "./schema/types";
 export { Entry } from "./selection/modules/entry";
 export { Point } from "./selection/modules/point";

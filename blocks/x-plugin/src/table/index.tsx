@@ -1,18 +1,22 @@
+import { IconApps } from "@arco-design/web-react/icon";
 import type { EventContext } from "@block-kit/utils";
 import { Bind } from "@block-kit/utils";
+import type { BlockEditor, DeserializeContext, SerializeContext } from "@block-kit/x-core";
 import { EDITOR_EVENT } from "@block-kit/x-core";
 import type { ReactBlockContext } from "@block-kit/x-react";
 import { BlockXPlugin } from "@block-kit/x-react";
 
+import type { NavigatorResult } from "../navigator/types";
 import { Table } from "./component/table";
 import { TABLE_KEY } from "./types/index";
+import { deserializeTable, serializeTable } from "./utils/clipboard";
 import { onTableKeydown } from "./utils/keydown";
 
 export class TableXPlugin extends BlockXPlugin {
   public key: string = TABLE_KEY;
 
-  public constructor() {
-    super();
+  public constructor(editor?: BlockEditor) {
+    super(editor);
     this.editor.event.on(EDITOR_EVENT.KEY_DOWN, this.onKeydown, 90);
   }
 
@@ -23,6 +27,25 @@ export class TableXPlugin extends BlockXPlugin {
   @Bind
   public onKeydown(e: KeyboardEvent, context: EventContext): void {
     onTableKeydown(this.editor, e, context);
+  }
+
+  public serialize(context: SerializeContext): boolean {
+    if (context.state.type !== TABLE_KEY) return false;
+    serializeTable(context);
+    return true;
+  }
+
+  public deserialize(context: DeserializeContext): boolean {
+    return deserializeTable(context);
+  }
+
+  public renderNavigator(): NavigatorResult {
+    return {
+      icon: context => {
+        if (context.state.type !== TABLE_KEY) return void 0;
+        return { el: <IconApps />, position: "lt" };
+      },
+    };
   }
 
   public renderBlock(context: ReactBlockContext): React.ReactNode {
