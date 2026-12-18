@@ -25,6 +25,7 @@ export { st } from "./shared/modules/shared-types";
 export { getBlockText } from "./shared/utils/clipboard";
 export { getMountRect } from "./shared/utils/dom";
 export { inheritLineProperties } from "./shared/utils/input";
+export type { CreateComplexTextEditorOptions } from "./shared/utils/text";
 export { createComplexTextEditor, getBasicTextEditorPlugins } from "./shared/utils/text";
 export { TableXPlugin } from "./table";
 export { TABLE_KEY } from "./table/types/index";

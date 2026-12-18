@@ -48,9 +48,9 @@ echo "const fs = require('fs');
 " | node
 set +e
 if check_argument "--emit"; then
-  npm publish --registry=https://registry.npmjs.org/ --access public
+  npm publish --registry=https://registry.npmjs.org/ --access public --tag latest   
 else
-  npm publish --registry=https://registry.npmjs.org/ --dry-run
+  npm publish --registry=https://registry.npmjs.org/ --dry-run --tag latest   
 fi
 
 echo "const fs = require('fs');

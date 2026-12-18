@@ -15,7 +15,6 @@ import { TextEditor } from "@block-kit/x-core";
 
 /**
  * 获取基础的文本编辑器插件
- * @param instance
  */
 export const getBasicTextEditorPlugins = (): EditorPlugin[] => [
   new BoldPlugin(),
@@ -29,6 +28,12 @@ export const getBasicTextEditorPlugins = (): EditorPlugin[] => [
   new LinkPlugin(),
 ];
 
+/** 创建文本编辑器参数 */
+export type CreateComplexTextEditorOptions = {
+  /** 文本编辑器插件集合 */
+  plugins?: EditorPlugin[];
+};
+
 /**
  * 创建文本编辑器
  * @param context
@@ -36,16 +41,14 @@ export const getBasicTextEditorPlugins = (): EditorPlugin[] => [
  */
 export const createComplexTextEditor = (
   context: CreateTextEditorContext,
-  options?: {
-    registerHook?: (editor: TextEditor) => EditorPlugin[];
-  }
+  options?: CreateComplexTextEditorOptions
 ): TextEditor => {
-  const { registerHook = () => getBasicTextEditorPlugins() } = options || {};
+  const { plugins = getBasicTextEditorPlugins() } = options || {};
   const block = context.state.container.editor;
   const instance = new TextEditor({
     delta: context.delta,
     schema: block.schema.textSchema,
   });
-  instance.plugin.register(registerHook(instance));
+  instance.plugin.register(plugins);
   return instance;
 };

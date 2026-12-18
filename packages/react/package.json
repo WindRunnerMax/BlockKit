@@ -1,6 +1,6 @@
 {
   "name": "@block-kit/react",
-  "version": "1.0.0",
+  "version": "0.0.0",
   "description": "",
   "main": "./dist/lib/index.js",
   "types": "./dist/es/index.d.ts",

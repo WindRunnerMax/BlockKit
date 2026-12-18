@@ -4,7 +4,7 @@ import { EDITOR_EVENT } from "@block-kit/core";
 import type { Op } from "@block-kit/delta";
 import { useEditorStatic } from "@block-kit/react";
 import { cs, isHTMLElement } from "@block-kit/utils";
-import { useMemoFn } from "@block-kit/utils/dist/es/hooks";
+import { useIsMounted, useMemoFn } from "@block-kit/utils/dist/es/hooks";
 import type { FC } from "react";
 import { useEffect, useState } from "react";
 
@@ -16,9 +16,12 @@ import { ToolbarContext } from "./provider";
 
 export const Toolbar: FC<ToolbarProps> = props => {
   const { editor } = useEditorStatic();
+  const { mounted } = useIsMounted();
   const [keys, setKeys] = useState<Record<string, string>>({});
 
   const refreshMarks = useMemoFn(() => {
+    // 卸载后不再更新状态, 避免 React 警告
+    if (!mounted.current) return void 0;
     const current = editor.selection.get();
     if (!current) {
       setKeys({});

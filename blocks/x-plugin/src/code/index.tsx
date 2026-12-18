@@ -1,7 +1,6 @@
 import { IconCodeSquare } from "@arco-design/web-react/icon";
 import { Delta } from "@block-kit/delta";
 import { preventContextEvent } from "@block-kit/plugin";
-import type { EditorPlugin } from "@block-kit/react";
 import type { EventContext } from "@block-kit/utils";
 import { Bind, getId, isKeyCode, KEY_CODE } from "@block-kit/utils";
 import type {
@@ -81,7 +80,7 @@ export class CodeXPlugin extends BlockXPlugin {
 
   public willCreateTextEditor(context: CreateTextEditorContext): TextEditor {
     return createComplexTextEditor(context, {
-      registerHook: (): EditorPlugin[] => [...getBasicTextEditorPlugins(), new CodeHLPlugin()],
+      plugins: [...getBasicTextEditorPlugins(), new CodeHLPlugin()],
     });
   }
 
