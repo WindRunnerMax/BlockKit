@@ -20,8 +20,7 @@ export class OrderedXPlugin extends BlockXPlugin {
   public key: string = ORDERED_KEY;
   public store: XOrderedStore = {};
 
-  public constructor() {
-    super();
+  public setup(): void {
     BlockConvert.register(this.editor, ORDERED_KEY, DEFINE_ORDERED_TYPE);
     this.editor.event.on(EDITOR_EVENT.BEFORE_INPUT, this.onBeforeInput, 99);
   }

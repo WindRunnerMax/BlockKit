@@ -1,7 +1,7 @@
 import { isFunction } from "@block-kit/utils";
 
 import type { Editor } from "../editor";
-import { CorePlugin } from "./modules/implement";
+import type { CorePlugin } from "./modules/implement";
 import { getPluginPriority } from "./modules/priority";
 import type { CallerMap, CallerType, PluginFuncKeys, PluginRequiredKeyFunc } from "./types";
 
@@ -24,9 +24,6 @@ export class Plugin {
    * 销毁插件
    */
   public destroy(): void {
-    if (CorePlugin.editor === this.editor) {
-      CorePlugin.editor = null;
-    }
     this.reset();
   }
 
@@ -46,26 +43,28 @@ export class Plugin {
    * - 会在注册插件时进行 Hook
    */
   public get register() {
-    CorePlugin.editor = this.editor;
     /**
      * 批量注册插件
-     * - 仅支持单次批量注册
+     * - 仅支持单次批量注册, 需要避免多次调度注册插件
+     * - 非数据层变更引发的视图变更, 请使用视图层的 Context/Provider
      * @param plugins
      */
     function _register(this: Plugin, plugins: CorePlugin[]) {
       this.reset();
       const map: Record<string, CorePlugin> = {};
       for (const plugin of plugins) {
-        // 如果已经注册过重名 key 的插件, 则需要先销毁
-        if (map[plugin.key]) map[plugin.key].destroy();
-        map[plugin.key] = plugin;
-        // @ts-expect-error private property
-        if (process.env.NODE_ENV === "development" && plugin.editor !== this.editor) {
+        // 检查插件是否已注册过其他编辑器实例
+        if (plugin.editor && plugin.editor !== this.editor) {
           throw new TypeError(`Editor Instance Mismatch: ${plugin.key}`);
         }
+        map[plugin.key] = plugin;
       }
       this.current = Object.values(map);
-      CorePlugin.editor = null;
+      for (const plugin of this.current) {
+        // 注入编辑器实例, 避免约定全局静态注入的模式
+        plugin.editor = this.editor;
+        plugin.setup();
+      }
     }
     return _register;
   }

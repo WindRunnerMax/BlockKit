@@ -17,6 +17,8 @@ export class SelectorInputPlugin extends EditorPlugin {
     this.options = options || {};
   }
 
+  public setup(): void {}
+
   public destroy(): void {
     // No specific cleanup needed for this plugin
   }

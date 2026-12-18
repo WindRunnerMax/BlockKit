@@ -15,23 +15,13 @@ import type {
 } from "../types/context";
 
 export abstract class CorePlugin {
-  /** 插件注册编辑器容器 */
-  public static editor: BlockEditor | null = null;
-  /** 避免自动注入编辑器实例的异常抛出 */
-  public static preventInjectEditorError: boolean = false;
   /** 自动注入编辑器实例 */
-  protected editor!: BlockEditor;
+  public editor!: BlockEditor;
 
   /**
    * 构造函数
-   * @param editor 显式传入的 BlockEditor 编辑器实例, 缺省时回退静态注入
    */
-  constructor(editor?: BlockEditor) {
-    if (!editor && !new.target.preventInjectEditorError && !CorePlugin.editor) {
-      throw new Error(`${this} - Miss Editor Container`);
-    }
-    this.editor = editor || CorePlugin.editor!;
-  }
+  public constructor() {}
 
   /**
    * 插件唯一标识
@@ -39,6 +29,11 @@ export abstract class CorePlugin {
    * - 意味着块结构需要一一对应, 取代了 match 方法的作用
    */
   public abstract readonly key: string;
+
+  /**
+   * 插件初始化时调度
+   */
+  public abstract setup(): void;
 
   /**
    * 插件销毁时调度

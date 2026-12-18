@@ -17,16 +17,16 @@ import { TextEditor } from "@block-kit/x-core";
  * 获取基础的文本编辑器插件
  * @param instance
  */
-export const getBasicTextEditorPlugins = (instance: TextEditor): EditorPlugin[] => [
+export const getBasicTextEditorPlugins = (): EditorPlugin[] => [
   new BoldPlugin(),
   new ItalicPlugin(),
-  new UnderlinePlugin(instance),
-  new StrikePlugin(instance),
-  new InlineCodePlugin(instance),
-  new FontSizePlugin(instance),
-  new FontColorPlugin(instance),
-  new BackgroundPlugin(instance),
-  new LinkPlugin(instance),
+  new UnderlinePlugin(),
+  new StrikePlugin(),
+  new InlineCodePlugin(),
+  new FontSizePlugin(),
+  new FontColorPlugin(),
+  new BackgroundPlugin(),
+  new LinkPlugin(),
 ];
 
 /**
@@ -40,7 +40,7 @@ export const createComplexTextEditor = (
     registerHook?: (editor: TextEditor) => EditorPlugin[];
   }
 ): TextEditor => {
-  const { registerHook = () => getBasicTextEditorPlugins(instance) } = options || {};
+  const { registerHook = () => getBasicTextEditorPlugins() } = options || {};
   const block = context.state.container.editor;
   const instance = new TextEditor({
     delta: context.delta,

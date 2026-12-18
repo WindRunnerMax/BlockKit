@@ -23,12 +23,12 @@ const createLeafEditor = () =>
   createEditor(new Delta().insert("x").insertEOL(), [
     () => new BoldPlugin(),
     () => new ItalicPlugin(),
-    e => new UnderlinePlugin(e),
-    e => new StrikePlugin(e),
-    e => new LinkPlugin(e),
-    e => new FontColorPlugin(e),
-    e => new BackgroundPlugin(e),
-    e => new FontSizePlugin(e),
+    () => new UnderlinePlugin(),
+    () => new StrikePlugin(),
+    () => new LinkPlugin(),
+    () => new FontColorPlugin(),
+    () => new BackgroundPlugin(),
+    () => new FontSizePlugin(),
   ]);
 
 describe("clipboard leaf marks", () => {

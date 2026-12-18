@@ -26,13 +26,13 @@ import {
 /** 构造带行级插件的编辑器 */
 const createLineEditor = () =>
   createEditor(new Delta().insert("x").insertEOL(), [
-    e => new HeadingPlugin(e),
-    e => new AlignPlugin(e),
-    e => new LineHeightPlugin(e),
-    e => new IndentPlugin(e),
-    e => new QuotePlugin(e),
-    e => new BulletListPlugin(e),
-    e => new OrderListPlugin(e),
+    () => new HeadingPlugin(),
+    () => new AlignPlugin(),
+    () => new LineHeightPlugin(),
+    () => new IndentPlugin(),
+    () => new QuotePlugin(),
+    () => new BulletListPlugin(),
+    () => new OrderListPlugin(),
   ]);
 
 describe("clipboard line marks", () => {

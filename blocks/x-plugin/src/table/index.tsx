@@ -1,7 +1,7 @@
 import { IconApps } from "@arco-design/web-react/icon";
 import type { EventContext } from "@block-kit/utils";
 import { Bind } from "@block-kit/utils";
-import type { BlockEditor, DeserializeContext, SerializeContext } from "@block-kit/x-core";
+import type { DeserializeContext, SerializeContext } from "@block-kit/x-core";
 import { EDITOR_EVENT } from "@block-kit/x-core";
 import type { ReactBlockContext } from "@block-kit/x-react";
 import { BlockXPlugin } from "@block-kit/x-react";
@@ -15,8 +15,7 @@ import { onTableKeydown } from "./utils/keydown";
 export class TableXPlugin extends BlockXPlugin {
   public key: string = TABLE_KEY;
 
-  public constructor(editor?: BlockEditor) {
-    super(editor);
+  public setup(): void {
     this.editor.event.on(EDITOR_EVENT.KEY_DOWN, this.onKeydown, 90);
   }
 

@@ -9,7 +9,7 @@ import { createEditor, serializeToHTML } from "./utils";
 describe("clipboard list merge registration", () => {
   it("only bullet registered: bullet merged, order stays raw", () => {
     const editor = createEditor(new Delta().insert("x").insertEOL(), [
-      e => new BulletListPlugin(e),
+      () => new BulletListPlugin(),
     ]);
     const delta = new Delta()
       .insert("b1")
@@ -27,7 +27,7 @@ describe("clipboard list merge registration", () => {
   });
 
   it("only order registered: order merged, bullet stays raw", () => {
-    const editor = createEditor(new Delta().insert("x").insertEOL(), [e => new OrderListPlugin(e)]);
+    const editor = createEditor(new Delta().insert("x").insertEOL(), [() => new OrderListPlugin()]);
     const delta = new Delta()
       .insert("o1")
       .insertEOL({ [LIST_TYPE_KEY]: "order", [LIST_START_KEY]: "1" })
@@ -45,8 +45,8 @@ describe("clipboard list merge registration", () => {
 
   it("both registered: each merged separately", () => {
     const editor = createEditor(new Delta().insert("x").insertEOL(), [
-      e => new BulletListPlugin(e),
-      e => new OrderListPlugin(e),
+      () => new BulletListPlugin(),
+      () => new OrderListPlugin(),
     ]);
     const delta = new Delta()
       .insert("b1")

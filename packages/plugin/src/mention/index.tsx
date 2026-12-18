@@ -1,6 +1,6 @@
 import "./styles/index.scss";
 
-import type { DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
+import type { DeserializeContext, SerializeContext } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";
 import type { ReactLeafContext } from "@block-kit/react";
@@ -14,11 +14,10 @@ import { MENTION_KEY, MENTION_NAME } from "./types";
 
 export class MentionPlugin extends EditorPlugin {
   public key = MENTION_KEY;
-  protected suggest: SuggestModule;
+  protected suggest!: SuggestModule;
 
-  constructor(protected editor: Editor) {
-    super();
-    this.suggest = new SuggestModule(editor);
+  public setup(): void {
+    this.suggest = new SuggestModule(this.editor);
   }
 
   public destroy(): void {

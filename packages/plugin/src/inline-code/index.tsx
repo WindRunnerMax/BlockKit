@@ -1,6 +1,6 @@
 import "./styles/index.scss";
 
-import type { Editor, LineState, SerializeContext } from "@block-kit/core";
+import type { LineState, SerializeContext } from "@block-kit/core";
 import { Priority } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import type { ReactLeafContext } from "@block-kit/react";
@@ -13,8 +13,8 @@ export class InlineCodePlugin extends EditorPlugin {
   public key = INLINE_CODE_KEY;
   public destroy(): void {}
 
-  constructor(editor: Editor) {
-    super();
+  public setup(): void {
+    const editor = this.editor;
     editor.command.register(INLINE_CODE_KEY, context => {
       const sel = editor.selection.get();
       sel && editor.perform.applyMarks(sel, { [INLINE_CODE_KEY]: context.value });

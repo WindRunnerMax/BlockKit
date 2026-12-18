@@ -9,6 +9,7 @@ import { BlockKit, Editable, EditorPlugin, InjectWrapKeys } from "../../src/";
 const KEY = "link";
 class LinkPlugin extends EditorPlugin {
   public key: string = KEY;
+  public setup(): void {}
   public destroy(): void {}
   public match(attrs: AttributeMap): boolean {
     return !!attrs[KEY];

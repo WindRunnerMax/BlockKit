@@ -17,6 +17,9 @@ export class ToolbarXPlugin extends BlockXPlugin {
       isWakeUp: false,
       isMouseDown: false,
     };
+  }
+
+  public setup(): void {
     this.editor.event.on(EDITOR_EVENT.MOUSE_DOWN_GLOBAL, this.onMouseDown);
     this.editor.event.on(EDITOR_EVENT.MOUSE_UP_GLOBAL, this.onMouseUp);
     this.editor.event.on(EDITOR_EVENT.SELECTION_CHANGE, this.onSelectionChange);

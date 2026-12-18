@@ -9,6 +9,7 @@ import { ALIGN_KEY } from "./types";
 export class AlignXPlugin extends BlockXPlugin {
   public key: string = ALIGN_KEY;
 
+  public setup(): void {}
   public destroy(): void {}
 
   public renderBlockWrap(context: ReactBlockContext): React.ReactNode {

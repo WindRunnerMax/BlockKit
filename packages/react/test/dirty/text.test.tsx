@@ -10,6 +10,7 @@ import { waitRenderComplete } from "../config/utils";
 const KEY = "link";
 class LinkPlugin extends EditorPlugin {
   public key: string = KEY;
+  public setup(): void {}
   public destroy(): void {}
   public match(attrs: AttributeMap): boolean {
     return !!attrs[KEY];

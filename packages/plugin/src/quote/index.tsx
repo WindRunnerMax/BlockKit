@@ -1,6 +1,6 @@
 import "./styles/index.scss";
 
-import type { CMDPayload, DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
+import type { CMDPayload, DeserializeContext, SerializeContext } from "@block-kit/core";
 import {
   applyLineMarker,
   EDITOR_EVENT,
@@ -28,10 +28,9 @@ const QUOTE_SERIALIZE_PRIORITY = 230;
 export class QuotePlugin extends EditorPlugin {
   public key = QUOTE_KEY;
 
-  constructor(protected editor: Editor) {
-    super();
-    editor.command.register(this.key, this.onExec);
-    editor.event.on(EDITOR_EVENT.KEY_DOWN, this.onKeyDown);
+  public setup(): void {
+    this.editor.command.register(this.key, this.onExec);
+    this.editor.event.on(EDITOR_EVENT.KEY_DOWN, this.onKeyDown);
   }
 
   public destroy(): void {

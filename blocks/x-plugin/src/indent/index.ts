@@ -7,8 +7,7 @@ import { INDENT_KEY } from "./types";
 export class IndentXPlugin extends BlockXPlugin {
   public key: string = INDENT_KEY;
 
-  constructor() {
-    super();
+  public setup(): void {
     this.editor.event.on(EDITOR_EVENT.KEY_DOWN, this.onKeyDown);
   }
 

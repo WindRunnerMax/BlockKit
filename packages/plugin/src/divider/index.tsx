@@ -1,6 +1,6 @@
 import "./styles/index.scss";
 
-import type { CMDPayload, DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
+import type { CMDPayload, DeserializeContext, SerializeContext } from "@block-kit/core";
 import { isMatchHTMLTag, Point, Range } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";
@@ -17,12 +17,11 @@ import { DIVIDER_KEY } from "./types";
 
 export class DividerPlugin extends EditorPlugin {
   public key = DIVIDER_KEY;
-  public selection: SelectionPlugin;
+  public selection!: SelectionPlugin;
 
-  constructor(protected editor: Editor) {
-    super();
-    this.selection = new SelectionPlugin(editor);
-    editor.command.register(DIVIDER_KEY, this.onExec);
+  public setup(): void {
+    this.selection = new SelectionPlugin(this.editor);
+    this.editor.command.register(DIVIDER_KEY, this.onExec);
   }
 
   public destroy(): void {

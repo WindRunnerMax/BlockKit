@@ -16,7 +16,7 @@ describe("leaf classes", () => {
       .insert("b", { [INLINE_CODE_KEY]: "true", bold: "true" })
       .insertEOL();
     const editor = new Editor({ delta });
-    editor.plugin.register([new InlineCodePlugin(editor)]);
+    editor.plugin.register([new InlineCodePlugin()]);
     const dom = render(
       <BlockKit editor={editor}>
         <Editable></Editable>
@@ -43,7 +43,7 @@ describe("leaf classes", () => {
       .insert("b", { [INLINE_CODE_KEY]: "true", bold: "true" })
       .insertEOL();
     const editor = new Editor({ delta });
-    editor.plugin.register([new InlineCodePlugin(editor)]);
+    editor.plugin.register([new InlineCodePlugin()]);
     const dom = render(
       <BlockKit editor={editor}>
         <Editable></Editable>

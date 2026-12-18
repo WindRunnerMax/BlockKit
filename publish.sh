@@ -66,8 +66,8 @@ for item in "${packages[@]}"; do
     " | node
   cd $cache_dir
   if check_argument "--emit"; then
-    npm publish --registry=https://registry.npmjs.org/ --access public
+    npm publish --registry=https://registry.npmjs.org/ --access public --tag latest   
   else
-    npm publish --registry=https://registry.npmjs.org/ --dry-run
+    npm publish --registry=https://registry.npmjs.org/ --dry-run --tag latest   
   fi
 done

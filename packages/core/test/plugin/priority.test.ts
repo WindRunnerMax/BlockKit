@@ -4,6 +4,7 @@ import { CorePlugin, Editor, Priority } from "../../src/index";
 describe("plugin priority", () => {
   class Plugin1 extends CorePlugin {
     public key = "plugin1";
+    public setup(): void {}
     public destroy(): void {}
     public match = () => true;
     @Priority(10)
@@ -14,6 +15,7 @@ describe("plugin priority", () => {
 
   class Plugin2 extends CorePlugin {
     public key = "plugin2";
+    public setup(): void {}
     public destroy(): void {}
     public match = () => true;
     @Priority(9)

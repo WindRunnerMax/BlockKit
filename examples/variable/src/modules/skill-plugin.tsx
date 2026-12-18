@@ -16,6 +16,9 @@ export class SkillInputPlugin extends EditorPlugin {
   constructor(options?: SkillPluginOptions) {
     super();
     this.options = options || { cleanable: true };
+  }
+
+  public setup(): void {
     this.editor.event.on(EDITOR_EVENT.KEY_DOWN_CAPTURE, this.onKeydown);
     this.editor.event.on(EDITOR_EVENT.MOUSE_UP_GLOBAL, this.onSelectionChange);
     this.editor.event.on(EDITOR_EVENT.SELECTION_CHANGE, this.onSelectionChange);

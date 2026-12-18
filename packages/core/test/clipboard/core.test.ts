@@ -8,10 +8,10 @@ import type { CorePlugin } from "../../src/plugin/modules/implement";
 describe("clipboard core", () => {
   const editor = new Editor();
   const getMockedPlugin = (props: Pick<CorePlugin, "deserialize" | "serialize">): CorePlugin => {
-    // @ts-expect-error private constructor
     return {
       editor,
       key: "",
+      setup: () => {},
       destroy: () => {},
       match: () => true,
       ...props,

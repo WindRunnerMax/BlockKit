@@ -21,6 +21,9 @@ export class EditableInputPlugin extends EditorPlugin {
   constructor(options?: EditableInputOptions) {
     super();
     this.options = options || {};
+  }
+
+  public setup(): void {
     this.editor.event.on(EDITOR_EVENT.KEY_DOWN, this.onKeyDown, 10);
   }
 

@@ -12,6 +12,7 @@ import { QUOTE_KEY } from "./types/index";
 export class QuoteXPlugin extends BlockXPlugin {
   public key: string = QUOTE_KEY;
 
+  public setup(): void {}
   public destroy(): void {}
 
   public serialize(context: SerializeContext): boolean {

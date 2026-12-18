@@ -1,4 +1,4 @@
-import { CorePlugin, Editor, EDITOR_EVENT, Point, Range } from "@block-kit/core";
+import { Editor, EDITOR_EVENT, Point, Range } from "@block-kit/core";
 import { Delta } from "@block-kit/delta";
 import { KEY_CODE } from "@block-kit/utils";
 
@@ -11,9 +11,7 @@ import { QUOTE_KEY } from "../../src/quote/types";
  */
 const createEditor = (delta: Delta) => {
   const editor = new Editor({ delta });
-  // 插件构造时从静态属性注入编辑器实例
-  CorePlugin.editor = editor;
-  new QuotePlugin(editor);
+  editor.plugin.register([new QuotePlugin()]);
   return editor;
 };
 

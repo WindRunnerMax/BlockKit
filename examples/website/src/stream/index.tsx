@@ -38,17 +38,17 @@ const App: FC = () => {
     instance.plugin.register([
       new BoldPlugin(),
       new ItalicPlugin(),
-      new UnderlinePlugin(instance),
-      new StrikePlugin(instance),
-      new InlineCodePlugin(instance),
-      new HeadingPlugin(instance),
-      new LineHeightPlugin(instance),
-      new DividerPlugin(instance),
-      new BulletListPlugin(instance),
-      new OrderListPlugin(instance),
-      new IndentPlugin(instance),
-      new LinkPlugin(instance),
-      new QuotePlugin(instance),
+      new UnderlinePlugin(),
+      new StrikePlugin(),
+      new InlineCodePlugin(),
+      new HeadingPlugin(),
+      new LineHeightPlugin(),
+      new DividerPlugin(),
+      new BulletListPlugin(),
+      new OrderListPlugin(),
+      new IndentPlugin(),
+      new LinkPlugin(),
+      new QuotePlugin(),
     ]);
     return instance;
   }, []);

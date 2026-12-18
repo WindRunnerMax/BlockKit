@@ -1,6 +1,6 @@
 import "./styles/index.scss";
 
-import type { DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
+import type { DeserializeContext, SerializeContext } from "@block-kit/core";
 import { applyLineMarker, Priority } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import type { ReactLineContext } from "@block-kit/react";
@@ -21,8 +21,8 @@ export class HeadingPlugin extends EditorPlugin {
   public key = HEADING_KEY;
   public destroy(): void {}
 
-  constructor(editor: Editor) {
-    super();
+  public setup(): void {
+    const editor = this.editor;
     editor.command.register(HEADING_KEY, context => {
       const sel = editor.selection.get();
       sel && editor.perform.applyLineMarks(sel, { [HEADING_KEY]: context.value });

@@ -1,4 +1,4 @@
-import { CorePlugin, Editor, EDITOR_EVENT, Point, Range } from "@block-kit/core";
+import { Editor, EDITOR_EVENT, Point, Range } from "@block-kit/core";
 import { Delta } from "@block-kit/delta";
 import { KEY_CODE } from "@block-kit/utils";
 
@@ -11,9 +11,7 @@ import { BULLET_LIST_TYPE, LIST_TYPE_KEY } from "../../src/bullet-list/types";
 const createListEditor = () => {
   const delta = new Delta().insert("一级无序列表").insertEOL({ [LIST_TYPE_KEY]: BULLET_LIST_TYPE });
   const editor = new Editor({ delta });
-  // 插件构造时从静态属性注入编辑器实例
-  CorePlugin.editor = editor;
-  new BulletListPlugin(editor);
+  editor.plugin.register([new BulletListPlugin()]);
   return editor;
 };
 

@@ -25,6 +25,9 @@ export class TextXPlugin extends BlockXPlugin {
 
   public constructor(public options: TextXPluginOptions = {}) {
     super();
+  }
+
+  public setup(): void {
     BlockConvert.register(this.editor, TEXT_KEY, DEFINE_TEXT_TYPE);
   }
 

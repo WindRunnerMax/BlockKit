@@ -1,4 +1,3 @@
-import type { Editor } from "@block-kit/core";
 import { CorePlugin, EDITOR_EVENT } from "@block-kit/core";
 import type { Op } from "@block-kit/delta";
 import { Bind } from "@block-kit/utils";
@@ -14,9 +13,12 @@ export class Shortcut extends CorePlugin {
   public key = SHORTCUT_KEY;
   protected config: ShortcutFunc[];
 
-  public constructor(protected editor: Editor, config?: ShortcutFuncMap) {
+  public constructor(config?: ShortcutFuncMap) {
     super();
     this.config = Object.values({ ...PRESET_SHORTCUT, ...config });
+  }
+
+  public setup(): void {
     this.editor.event.on(EDITOR_EVENT.KEY_DOWN, this.onKeydown, 1000);
   }
 

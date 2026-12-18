@@ -71,6 +71,7 @@ describe("render effect", () => {
     };
     class Test extends CorePlugin {
       public key: string = "P";
+      public setup(): void {}
       public destroy(): void {}
       public match(): boolean {
         return false;

@@ -1,4 +1,4 @@
-import type { CMDPayload, DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
+import type { CMDPayload, DeserializeContext, SerializeContext } from "@block-kit/core";
 import { isMatchHTMLTag, Point, Range, RawRange } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";
@@ -23,14 +23,12 @@ import { ImageView } from "./view/image";
 
 export class ImagePlugin extends EditorPlugin {
   public key = IMAGE_KEY;
-  public selection: SelectionPlugin;
-  protected input: HTMLInputElement | null;
+  public selection!: SelectionPlugin;
+  public input: HTMLInputElement | null = null;
 
-  constructor(protected editor: Editor) {
-    super();
-    this.input = null;
-    this.selection = new SelectionPlugin(editor);
-    editor.command.register(IMAGE_KEY, this.onExec);
+  public setup(): void {
+    this.selection = new SelectionPlugin(this.editor);
+    this.editor.command.register(IMAGE_KEY, this.onExec);
   }
 
   public destroy(): void {

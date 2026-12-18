@@ -10,7 +10,7 @@ import { createEditor, htmlToDelta, roundTrip, serializeToHTML } from "./utils";
 const createEditorWithBold = () =>
   createEditor(new Delta().insert("x").insertEOL(), [
     () => new BoldPlugin(),
-    e => new HeadingPlugin(e),
+    () => new HeadingPlugin(),
   ]);
 
 describe("clipboard inline fragment", () => {

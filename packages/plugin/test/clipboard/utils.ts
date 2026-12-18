@@ -1,5 +1,6 @@
 import type { Editor } from "@block-kit/core";
-import { CALLER_TYPE, CorePlugin, Editor as EditorClass, serializeHTML } from "@block-kit/core";
+import type { CorePlugin } from "@block-kit/core";
+import { CALLER_TYPE, Editor as EditorClass, serializeHTML } from "@block-kit/core";
 import type { Delta } from "@block-kit/delta";
 import { Delta as DeltaClass } from "@block-kit/delta";
 import { TEXT_HTML } from "@block-kit/utils";
@@ -9,11 +10,9 @@ import { TEXT_HTML } from "@block-kit/utils";
  * @param delta 初始内容
  * @param plugins 待注册的插件工厂
  */
-export const createEditor = (delta: Delta, plugins: Array<(editor: Editor) => CorePlugin> = []) => {
+export const createEditor = (delta: Delta, plugins: Array<() => CorePlugin> = []) => {
   const editor = new EditorClass({ delta });
-  // 插件构造时从静态属性注入编辑器实例
-  CorePlugin.editor = editor;
-  const instances = plugins.map(factory => factory(editor));
+  const instances = plugins.map(factory => factory());
   editor.plugin.register(instances);
   return editor;
 };

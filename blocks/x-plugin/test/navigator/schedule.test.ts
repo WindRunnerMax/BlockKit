@@ -30,9 +30,10 @@ const createEditor = () => {
  * @param key 插件 key
  * @param order 执行顺序记录
  */
-const createPlugin = (key: string, order: string[], editor: BlockEditor) => {
+const createPlugin = (key: string, order: string[]) => {
   class TestPlugin extends CorePlugin {
     public key: string = key;
+    public setup(): void {}
     public destroy(): void {}
     public renderNavigator() {
       return {
@@ -43,7 +44,7 @@ const createPlugin = (key: string, order: string[], editor: BlockEditor) => {
       };
     }
   }
-  return new TestPlugin(editor);
+  return new TestPlugin();
 };
 
 describe("navigator schedule", () => {
@@ -99,12 +100,12 @@ describe("navigator schedule", () => {
   it("should rebuild cache when plugin count changes", () => {
     const editor = createEditor();
     const order: string[] = [];
-    const plugin = createPlugin("test", order, editor);
+    const plugin = createPlugin("test", order);
     editor.plugin.register([plugin]);
     const first = getNavigatorPlugins(editor, []);
     expect(first.count).toBe(1);
     // 注册新插件后数量变化, 缓存需要重建
-    editor.plugin.register([plugin, createPlugin("test2", order, editor)]);
+    editor.plugin.register([plugin, createPlugin("test2", order)]);
     const second = getNavigatorPlugins(editor, []);
     expect(second).not.toBe(first);
     expect(second.count).toBe(2);
@@ -120,9 +121,10 @@ describe("navigator schedule", () => {
     const editor = createEditor();
     class EmptyPlugin extends CorePlugin {
       public key: string = "empty";
+      public setup(): void {}
       public destroy(): void {}
     }
-    editor.plugin.register([new EmptyPlugin(editor)]);
+    editor.plugin.register([new EmptyPlugin()]);
     const cache = getNavigatorPlugins(editor, []);
     expect(cache.icons).toHaveLength(0);
     expect(cache.simples).toHaveLength(0);

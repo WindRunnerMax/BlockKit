@@ -1,7 +1,6 @@
 import "./styles/index.scss";
 
 import type { CMDPayload, DeserializeContext, SerializeContext } from "@block-kit/core";
-import type { Editor } from "@block-kit/core";
 import { RawRange } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";
@@ -18,10 +17,9 @@ import { EMOJI_KEY } from "./types";
 export class EmojiPlugin extends EditorPlugin {
   public key = EMOJI_KEY;
 
-  constructor(protected editor: Editor) {
-    super();
+  public setup(): void {
     init({ data });
-    editor.command.register(EMOJI_KEY, this.onExec);
+    this.editor.command.register(EMOJI_KEY, this.onExec);
   }
 
   public destroy(): void {}

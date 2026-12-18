@@ -30,11 +30,7 @@ const getBlocks = () => ({
  */
 const createEditor = () => {
   const editor = new BlockEditor({ initial: getBlocks() as never });
-  editor.plugin.register([
-    new TextXPlugin(editor),
-    new HeadingXPlugin(editor),
-    new QuoteXPlugin(editor),
-  ]);
+  editor.plugin.register([new TextXPlugin(), new HeadingXPlugin(), new QuoteXPlugin()]);
   return editor;
 };
 

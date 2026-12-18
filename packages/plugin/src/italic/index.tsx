@@ -12,8 +12,7 @@ export class ItalicPlugin extends EditorPlugin {
   public key = ITALIC_KEY;
   public destroy(): void {}
 
-  constructor() {
-    super();
+  public setup(): void {
     const editor = this.editor;
     editor.command.register(ITALIC_KEY, context => {
       const sel = editor.selection.get();

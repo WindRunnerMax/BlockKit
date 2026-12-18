@@ -19,10 +19,10 @@ import { createEditor, expectSubset, htmlToDelta, roundTrip, serializeToHTML } f
 /** 构造带 Void/Embed 插件的编辑器 */
 const createVoidEditor = () =>
   createEditor(new Delta().insert("x").insertEOL(), [
-    e => new DividerPlugin(e),
-    e => new ImagePlugin(e),
-    e => new MentionPlugin(e),
-    e => new EmojiPlugin(e),
+    () => new DividerPlugin(),
+    () => new ImagePlugin(),
+    () => new MentionPlugin(),
+    () => new EmojiPlugin(),
   ]);
 
 describe("clipboard void/embed", () => {

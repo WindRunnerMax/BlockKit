@@ -1,4 +1,4 @@
-import type { DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
+import type { DeserializeContext, SerializeContext } from "@block-kit/core";
 import { applyLineMarker, EDITOR_EVENT, Point, Priority, RawPoint } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import { Delta } from "@block-kit/delta";
@@ -18,12 +18,15 @@ export class IndentPlugin extends EditorPlugin {
   public key = INDENT_LEVEL_KEY;
   protected offset: number;
 
-  constructor(protected editor: Editor, options?: IndentOptions) {
+  constructor(options?: IndentOptions) {
     super();
-    // 保证优先级需要大于相关插件, 例如有序列表插件
-    editor.event.on(EDITOR_EVENT.KEY_DOWN, this.onKeydown, 90);
     const config = options || {};
     this.offset = config.offset && config.offset > 0 ? config.offset : 25;
+  }
+
+  public setup(): void {
+    // 保证优先级需要大于相关插件, 例如有序列表插件
+    this.editor.event.on(EDITOR_EVENT.KEY_DOWN, this.onKeydown, 90);
   }
 
   public destroy(): void {

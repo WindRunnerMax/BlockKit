@@ -12,8 +12,7 @@ export class BoldPlugin extends EditorPlugin {
   public key = BOLD_KEY;
   public destroy(): void {}
 
-  constructor() {
-    super();
+  public setup(): void {
     const editor = this.editor;
     editor.command.register(BOLD_KEY, context => {
       const sel = editor.selection.get();

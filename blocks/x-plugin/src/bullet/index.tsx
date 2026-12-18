@@ -17,8 +17,7 @@ import { BulletText } from "./view/bullet";
 export class BulletXPlugin extends BlockXPlugin {
   public key: string = BULLET_KEY;
 
-  public constructor() {
-    super();
+  public setup(): void {
     BlockConvert.register(this.editor, BULLET_KEY, DEFINE_BULLET_TYPE);
     this.editor.event.on(EDITOR_EVENT.BEFORE_INPUT, this.onBeforeInput, 99);
   }

@@ -61,7 +61,7 @@ const getBlocks = () => ({
  */
 const createEditor = () => {
   const editor = new BlockEditor({ initial: getBlocks() as never });
-  editor.plugin.register([new TableXPlugin(editor)]);
+  editor.plugin.register([new TableXPlugin()]);
   return editor;
 };
 
@@ -190,7 +190,7 @@ describe("table deserialize", () => {
 describe("table plugin hooks", () => {
   it("should only handle table block in serialize", () => {
     const editor = createEditor();
-    const plugin = new TableXPlugin(editor);
+    const plugin = new TableXPlugin();
     const textState = editor.state.getBlock("para1")!;
     const fragment = document.createDocumentFragment();
     expect(plugin.serialize({ state: textState, html: fragment })).toBe(false);
@@ -199,7 +199,7 @@ describe("table plugin hooks", () => {
 
   it("should handle table block in serialize", () => {
     const editor = createEditor();
-    const plugin = new TableXPlugin(editor);
+    const plugin = new TableXPlugin();
     const tableState = editor.state.getBlock("table1")!;
     const fragment = document.createDocumentFragment();
     expect(plugin.serialize({ state: tableState, html: fragment })).toBe(true);
@@ -207,8 +207,7 @@ describe("table plugin hooks", () => {
   });
 
   it("should deserialize table node via plugin", () => {
-    const editor = createEditor();
-    const plugin = new TableXPlugin(editor);
+    const plugin = new TableXPlugin();
     const doc = new DOMParser().parseFromString("<table><tr><td>X</td></tr></table>", "text/html");
     const blocks: never[] = [];
     const result = plugin.deserialize({
@@ -222,7 +221,7 @@ describe("table plugin hooks", () => {
 
   it("should round trip table through html", () => {
     const editor = createEditor();
-    const plugin = new TableXPlugin(editor);
+    const plugin = new TableXPlugin();
     const tableState = editor.state.getBlock("table1")!;
     const fragment = document.createDocumentFragment();
     plugin.serialize({ state: tableState, html: fragment });

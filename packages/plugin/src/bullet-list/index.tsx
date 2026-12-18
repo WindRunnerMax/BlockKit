@@ -2,7 +2,6 @@ import type {
   CMDPayload,
   CopyContext,
   DeserializeContext,
-  Editor,
   SerializeContext,
 } from "@block-kit/core";
 import { EDITOR_EVENT, Point, Priority, RawPoint } from "@block-kit/core";
@@ -37,8 +36,8 @@ const BULLET_LIST_SERIALIZE_PRIORITY = 240;
 export class BulletListPlugin extends EditorPlugin {
   public key = BULLET_LIST_KEY;
 
-  constructor(protected editor: Editor) {
-    super();
+  public setup(): void {
+    const editor = this.editor;
     editor.command.register(this.key, this.onExec);
     editor.event.on(EDITOR_EVENT.KEY_DOWN, this.onKeyDown);
     // 懒注册本插件的列表类型与容器标签, 供剪贴板合并使用

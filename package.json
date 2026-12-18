@@ -1,7 +1,7 @@
 {
   "name": "blocks-kit",
   "description": "WYSIWYG Editor Widget",
-  "version": "1.0.31",
+  "version": "0.1.1",
   "scripts": {
     "bootstrap": "pnpm install --frozen-lockfile",
     "dev": "pnpm run --filter ./examples/website dev",

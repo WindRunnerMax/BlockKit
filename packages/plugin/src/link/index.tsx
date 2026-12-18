@@ -1,4 +1,4 @@
-import type { DeserializeContext, Editor, PasteContext, SerializeContext } from "@block-kit/core";
+import type { DeserializeContext, PasteContext, SerializeContext } from "@block-kit/core";
 import type { CMDPayload } from "@block-kit/core";
 import { applyMarker, isMatchHTMLTag } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
@@ -15,12 +15,10 @@ import { A } from "./view/a";
 
 export class LinkPlugin extends EditorPlugin {
   public key = LINK_KEY;
-  protected modal: HTMLDivElement | null;
+  protected modal: HTMLDivElement | null = null;
 
-  constructor(protected editor: Editor) {
-    super();
-    this.modal = null;
-    editor.command.register(this.key, this.onExec);
+  public setup(): void {
+    this.editor.command.register(this.key, this.onExec);
   }
 
   public destroy(): void {

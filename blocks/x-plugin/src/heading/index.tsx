@@ -18,8 +18,7 @@ const HEADING_TAGS = ["h1", "h2", "h3"];
 export class HeadingXPlugin extends BlockXPlugin {
   public key: string = HEADING_KEY;
 
-  public constructor() {
-    super();
+  public setup(): void {
     BlockConvert.register(this.editor, HEADING_KEY, DEFINE_HEADING_TYPE);
   }
 

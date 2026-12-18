@@ -1,4 +1,4 @@
-import type { DeserializeContext, Editor, SerializeContext } from "@block-kit/core";
+import type { DeserializeContext, SerializeContext } from "@block-kit/core";
 import { applyMarker } from "@block-kit/core";
 import type { AttributeMap } from "@block-kit/delta";
 import type { ReactLeafContext } from "@block-kit/react";
@@ -12,8 +12,8 @@ export class FontColorPlugin extends EditorPlugin {
   public key = FONT_COLOR_KEY;
   public destroy(): void {}
 
-  constructor(editor: Editor) {
-    super();
+  public setup(): void {
+    const editor = this.editor;
     editor.command.register(FONT_COLOR_KEY, context => {
       const sel = editor.selection.get();
       sel && editor.perform.applyMarks(sel, { [FONT_COLOR_KEY]: context.value });

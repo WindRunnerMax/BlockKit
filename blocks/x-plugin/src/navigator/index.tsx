@@ -21,6 +21,7 @@ export class NavigatorXPlugin extends BlockXPlugin {
     this.plugins = enableDefault ? [...DEFAULT_NAV_PLUGINS, ...custom] : custom;
   }
 
+  public setup(): void {}
   public destroy(): void {}
 
   @Priority(9999999)
