@@ -7,6 +7,7 @@ import type { FC, ReactElement, ReactNode } from "react";
 import { useMemo, useState } from "react";
 
 import { Trigger } from "../../shared/component/trigger";
+import { getAncestorStates } from "../../shared/utils/block-create";
 import type { NavigatorContext } from "../types";
 import type { NavPluginCache } from "../utils/schedule";
 
@@ -72,8 +73,7 @@ export const NavMenuDivider: FC = () => <div className="block-kit-x-nav-divider"
 
 /**
  * 一级侧栏菜单: 外层 Trigger 的 popup 内容
- * - 收集 plugins.menus 渲染的面板 (BlockActionNavPlugin 统一提供 signal + banner)
- * - 空行等场景由调用方直接提供菜单内容
+ * - 面板外壳 (卡片) + 分割线上方 simple 图标区 + 分割线下方 menu 区
  */
 export const NavMenu: FC<{
   closePopup: () => void;
@@ -82,17 +82,36 @@ export const NavMenu: FC<{
   navContext: NavigatorContext;
   children: ReactElement;
 }> = props => {
+  // 面板容器只算一次祖先链, 供 simple / menu 所有插件共用 (面板展开时才执行)
+  const panelContext = useMemo(
+    () => ({ ...props.navContext, ancestors: getAncestorStates(props.navContext.state) }),
+    [props.navContext]
+  );
+
+  // 分割线上方图标区: 取首个返回非空配置的 simple 插件 (空行时 simple 返回 null, 由 menu 统一输出)
+  const signalEl = useMemo(() => {
+    for (const func of props.navPlugins.simples) {
+      const res = func(panelContext);
+      if (res) return res.el;
+    }
+    return null;
+  }, [panelContext, props.navPlugins.simples]);
+
+  // 分割线下方操作区: 收集 menu 插件渲染的内容 (非空行为操作行, 空行为完整插入面板)
   const MenuList = useMemo(() => {
     const els: ReactNode[] = [];
     for (const func of props.navPlugins.menus) {
-      const el = func(props.navContext);
+      const el = func(panelContext);
       el && els.push(el);
     }
     return els;
-  }, [props.navContext, props.navPlugins.menus]);
+  }, [panelContext, props.navPlugins.menus]);
 
-  // 没有菜单项时不渲染弹层, 避免空面板
-  if (!MenuList.length) {
+  const hasSignal = !!signalEl;
+  const hasBanner = MenuList.length > 0;
+
+  // 没有面板内容时不渲染弹层, 避免空面板
+  if (!hasSignal && !hasBanner) {
     return props.children;
   }
 
@@ -101,7 +120,17 @@ export const NavMenu: FC<{
       uncontrolled
       popup={() => (
         <div className="block-kit-x-nav-menus" onMouseDown={e => e.preventDefault()}>
-          {MenuList}
+          {hasSignal && (
+            <div
+              className={cs(
+                "block-kit-x-nav-signal-menus",
+                !hasBanner && "block-kit-x-nav-signal-menus-no-banner"
+              )}
+            >
+              {signalEl}
+            </div>
+          )}
+          {hasBanner && MenuList}
         </div>
       )}
       position="left"

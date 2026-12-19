@@ -69,8 +69,11 @@ const BlockXView: FC<BlockViewProps> = props => {
       wrapContext.children = wrapPlugin.renderTextWrap(wrapContext);
     }
     return wrapContext.children;
+    // state.data 是原地修改的 (引用不变), 不能作为依赖; 用 version 作为依赖:
+    // 每次应用变更 version 都会自增, 因此类型、标题层级等字段变化 (文本内容不变) 时
+    // 都会重新执行 renderTextWrap, 避免包裹结构沿用旧结果
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.data.delta, editor, state]);
+  }, [state.version, editor, state]);
 
   /**
    * 处理块级子节点块结构

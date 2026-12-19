@@ -42,7 +42,7 @@ export class TableXPlugin extends BlockXPlugin {
 
   public renderNavigator(): NavigatorResult {
     return {
-      simple: context => {
+      icon: context => {
         if (context.state.type !== TABLE_KEY) return void 0;
         return { el: <IconApps />, position: "lt" };
       },

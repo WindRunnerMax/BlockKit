@@ -1,14 +1,15 @@
 import { BlockEditor } from "@block-kit/x-core";
 import type { ReactElement, ReactNode } from "react";
+import { createElement, Fragment } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { BlockActionNavPlugin } from "../../src/navigator/modules/actions-menu";
-import type { NavigatorContext } from "../../src/navigator/types";
+import type { NavigatorContext, NavigatorConvertItem } from "../../src/navigator/types";
 import { BlockConvert } from "../../src/shared/modules/block-convert";
 import { getPopupPosition } from "../../src/shared/utils/trigger";
 
 /**
- * 构造测试编辑器: 注册 text / heading / quote 定义
+ * 构造测试编辑器: 注册全部块类型定义
  */
 const createEditor = (readonly = false) => {
   const editor = new BlockEditor({
@@ -33,6 +34,10 @@ const createEditor = (readonly = false) => {
   BlockConvert.register(editor, "text", { type: "text", delta: [] });
   BlockConvert.register(editor, "heading", { type: "heading", level: "h1", delta: [] });
   BlockConvert.register(editor, "quote", { type: "quote" });
+  BlockConvert.register(editor, "bullet", { type: "bullet", delta: [] });
+  BlockConvert.register(editor, "ordered", { type: "ordered", start: -1, delta: [] });
+  BlockConvert.register(editor, "code", { type: "code", language: null, delta: [] });
+  BlockConvert.register(editor, "table", { type: "table", size: [2, 2], config: [] });
   readonly && editor.state.set("READONLY", true);
   return editor;
 };
@@ -48,73 +53,99 @@ const createContext = (editor: BlockEditor): NavigatorContext => {
     editor,
     closePopup: () => void 0,
     restoreSelection: () => void 0,
+    convert: () => null,
+    ancestors: [],
   };
 };
 
-/**
- * 渲染菜单并收集所有元素 className
- */
-const collectClasses = (node: ReactNode): string[] => {
+/** 从节点收集 signal 图标 title */
+const collectSignalTitles = (node: ReactNode): string[] => {
+  const html = renderToStaticMarkup(createElement(Fragment, null, node));
+  return [
+    ...new DOMParser()
+      .parseFromString(html, "text/html")
+      .querySelectorAll(".block-kit-x-nav-signal-menu"),
+  ].map(e => e.getAttribute("title") || "");
+};
+
+/** 从节点收集 menu 列表项文案 */
+const collectMenuNames = (node: ReactNode): string[] => {
   const html = renderToStaticMarkup(node as ReactElement);
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  return [...doc.querySelectorAll("[class]")].map(el => el.getAttribute("class") || "");
+  return [
+    ...new DOMParser()
+      .parseFromString(html, "text/html")
+      .querySelectorAll(".block-kit-x-nav-banner-menus .block-kit-x-nav-menu-name"),
+  ].map(e => e.textContent || "");
 };
 
 describe("navigator action menu", () => {
-  it("should render signal and banner sections", () => {
+  /** 用文本块的转换项构造 context (模拟 schedule 的 convert) */
+  const withConvert = (
+    editor: BlockEditor,
+    items: NavigatorConvertItem[] | null,
+    type = "text"
+  ): NavigatorContext => {
+    const state = editor.state.getBlock("block1")!;
+    return {
+      ...createContext(editor),
+      state: { ...state, type } as never,
+      convert: () => items,
+    };
+  };
+  const headingItems: NavigatorConvertItem[] = [
+    { key: "h1", to: "heading", icon: null, text: "标题1", merge: { level: "h1" } },
+    { key: "h2", to: "heading", icon: null, text: "标题2", merge: { level: "h2" } },
+  ];
+
+  it("should render text block: convert icons + clipboard rows", () => {
     const editor = createEditor();
-    const menu = BlockActionNavPlugin.renderNavigator().menu!(createContext(editor));
-    const classes = collectClasses(menu);
-    expect(classes.some(c => c.startsWith("block-kit-x-nav-signal-menus"))).toBe(true);
-    expect(classes.some(c => c.startsWith("block-kit-x-nav-banner-menus"))).toBe(true);
+    const result = BlockActionNavPlugin.renderNavigator();
+    const ctx = withConvert(editor, headingItems);
+    const simple = result.simple!(ctx)!;
+    expect(collectSignalTitles(simple.el)).toEqual(["标题1", "标题2"]);
+    expect(collectMenuNames(result.menu!(ctx))).toEqual(["复制", "剪切", "删除", "在下方添加"]);
   });
 
-  it("should hide unconvertible signal items instead of disabling", () => {
+  it("should not render convert icons when no convert is defined", () => {
     const editor = createEditor();
-    const menu = BlockActionNavPlugin.renderNavigator().menu!(createContext(editor));
-    const classes = collectClasses(menu);
-    // text 定义含 delta, quote 定义仅 type 不含 delta => 不可转换; heading 含 delta => 可转换且拆成 h1/h2/h3 三项
-    const titles = Array.from(
-      new DOMParser()
-        .parseFromString(renderToStaticMarkup(menu as ReactElement), "text/html")
-        .querySelectorAll(".block-kit-x-nav-signal-menu")
-    ).map(e => e.getAttribute("title"));
-    expect(titles).toEqual(["标题1", "标题2", "标题3"]);
-    expect(classes.some(c => c.includes("disabled"))).toBe(false);
+    const result = BlockActionNavPlugin.renderNavigator();
+    expect(result.simple!(withConvert(editor, null))).toBeNull();
+    // 删除项不再使用 danger 样式 (与复制/剪切一致)
+    const html = renderToStaticMarkup(
+      result.menu!(withConvert(editor, headingItems)) as ReactElement
+    );
+    expect(html).not.toContain("block-kit-x-nav-menu-danger");
   });
 
-  it("should render banner items without move up/down", () => {
+  it("should render structural block with menu only (no convert icons)", () => {
     const editor = createEditor();
-    const menu = BlockActionNavPlugin.renderNavigator().menu!(createContext(editor));
-    const html = renderToStaticMarkup(menu as ReactElement);
-    expect(html).toContain("复制");
-    expect(html).toContain("剪切");
-    expect(html).toContain("删除");
-    expect(html).toContain("在下方添加");
-    expect(html).not.toContain("上移");
-    expect(html).not.toContain("下移");
+    const result = BlockActionNavPlugin.renderNavigator();
+    for (const type of ["table", "code"]) {
+      const ctx = withConvert(editor, headingItems, type);
+      expect(result.simple!(ctx)).toBeNull();
+      const html = renderToStaticMarkup(result.menu!(ctx) as ReactElement);
+      expect(html).toContain("复制");
+      expect(html).toContain("在下方添加");
+      expect(html).not.toContain("上移");
+    }
   });
 
-  it("should not render menu in readonly mode", () => {
+  it("should not render in readonly mode", () => {
     const editor = createEditor(true);
-    const menu = BlockActionNavPlugin.renderNavigator().menu!(createContext(editor));
-    expect(menu).toBeNull();
+    const result = BlockActionNavPlugin.renderNavigator();
+    expect(result.menu!(withConvert(editor, headingItems))).toBeNull();
+    expect(result.simple!(withConvert(editor, headingItems))).toBeNull();
   });
 
-  it("should render 在下方添加 entry", () => {
-    const editor = createEditor();
-    const menu = BlockActionNavPlugin.renderNavigator().menu!(createContext(editor));
-    const classes = collectClasses(menu);
-    expect(classes.some(c => c.includes("block-kit-x-nav-menu-more"))).toBe(true);
-  });
-
-  it("should render add-below list in NavTrigger for empty line instead of action menu", () => {
+  it("should render empty line panel: convert icons + structural insert list", () => {
     const editor = createEditor();
     const state = editor.state.getBlock("block1")!;
     state.data.delta = [];
     state.length = 0;
-    const menu = BlockActionNavPlugin.renderNavigator().menu!(createContext(editor));
-    expect(menu).not.toBeNull();
+    const result = BlockActionNavPlugin.renderNavigator();
+    const ctx = withConvert(editor, headingItems);
+    expect(collectSignalTitles(result.simple!(ctx)!.el)).toEqual(["标题1", "标题2"]);
+    expect(collectMenuNames(result.menu!(ctx))).toEqual(["代码块", "表格"]);
   });
 });
 

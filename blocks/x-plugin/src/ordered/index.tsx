@@ -1,4 +1,10 @@
-import { IconOrderedList } from "@arco-design/web-react/icon";
+import {
+  IconH1,
+  IconH2,
+  IconH3,
+  IconOrderedList,
+  IconUnorderedList,
+} from "@arco-design/web-react/icon";
 import type { EventContext } from "@block-kit/utils";
 import { Bind, getId } from "@block-kit/utils";
 import type { DeserializeContext, SerializeContext } from "@block-kit/x-core";
@@ -7,10 +13,14 @@ import type { BlockDataType } from "@block-kit/x-json";
 import type { ReactBlockContext, ReactBlockWrapContext } from "@block-kit/x-react";
 import { BlockXPlugin } from "@block-kit/x-react";
 
+import { BULLET_KEY } from "../bullet/types";
+import { HEADING_KEY } from "../heading/types";
 import type { NavigatorResult } from "../navigator/types";
+import { TextIcon } from "../shared/icons/text";
 import { BlockConvert } from "../shared/modules/block-convert";
 import { getBlockText } from "../shared/utils/clipboard";
 import { inheritLineProperties } from "../shared/utils/input";
+import { TEXT_KEY } from "../text/types";
 import type { XOrderedStore } from "./types/index";
 import { DEFINE_ORDERED_TYPE, ORDERED_KEY } from "./types/index";
 import { updateNewOrderList } from "./utils/serial";
@@ -95,9 +105,20 @@ export class OrderedXPlugin extends BlockXPlugin {
 
   public renderNavigator(): NavigatorResult {
     return {
-      simple: context => {
+      icon: context => {
         if (context.state.type !== ORDERED_KEY) return void 0;
         return { el: <IconOrderedList /> };
+      },
+      // 有序列表项可转为: 文本 / 标题 (h1/h2/h3) / 无序列表
+      convert: context => {
+        if (context.state.type !== ORDERED_KEY) return null;
+        return [
+          { key: "text", to: TEXT_KEY, icon: <TextIcon />, text: "文本" },
+          { key: "h1", to: HEADING_KEY, icon: <IconH1 />, text: "标题1", merge: { level: "h1" } },
+          { key: "h2", to: HEADING_KEY, icon: <IconH2 />, text: "标题2", merge: { level: "h2" } },
+          { key: "h3", to: HEADING_KEY, icon: <IconH3 />, text: "标题3", merge: { level: "h3" } },
+          { key: "bullet", to: BULLET_KEY, icon: <IconUnorderedList />, text: "无序列表" },
+        ];
       },
     };
   }

@@ -3,10 +3,7 @@ import { Entry, POINT_TYPE, Range } from "@block-kit/x-core";
 import type { BlockDataField, BlockModule } from "@block-kit/x-json";
 
 import { BlockConvert } from "../../shared/modules/block-convert";
-import { TABLE_CELL_KEY, TABLE_KEY } from "../../table/types";
-
-/** 文本块类型 */
-const TEXT_TYPE = "text";
+import { canInsertTo, getAncestorStates } from "../../shared/utils/block-create";
 
 /**
  * 判断块是否为空块
@@ -38,61 +35,6 @@ export const deleteBlock = (editor: BlockEditor, state: BlockState) => {
 };
 
 /**
- * 判断块是否可以转为目标类型
- * @param state 目标块
- * @param to 目标块类型
- */
-export const canConvertTo = (state: BlockState, to: keyof BlockModule): boolean => {
-  if (state.type === to) return false;
-  return getConvertibleKeys(state).includes(to);
-};
-
-/**
- * 获取块可转换的目标类型列表
- * - 由 BlockConvert 对比源块类型定义与各已注册块类型定义计算
- * @param state 目标块
- */
-export const getConvertibleKeys = (state: BlockState): (keyof BlockModule)[] => {
-  return BlockConvert.getConvertibleKeys(
-    state.container.editor,
-    state.type
-  ) as (keyof BlockModule)[];
-};
-
-/**
- * 将块转为目标类型
- * @param editor 编辑器实例
- * @param state 目标块
- * @param to 目标块类型
- * @param merge 强制合并的字段值
- */
-export const convertBlock = (
-  editor: BlockEditor,
-  state: BlockState,
-  to: keyof BlockModule,
-  merge?: Record<string, unknown>
-) => {
-  if (state.type === to) return false;
-  const changes = BlockConvert.transform(editor, state, {
-    from: state.type as keyof BlockModule,
-    to,
-    merge,
-  });
-  if (!changes) return false;
-  editor.state.apply(changes, { autoCaret: false });
-  return true;
-};
-
-/**
- * 将块转为文本块
- * @param editor 编辑器实例
- * @param state 目标块
- */
-export const convertToText = (editor: BlockEditor, state: BlockState) => {
-  return convertBlock(editor, state, TEXT_TYPE);
-};
-
-/**
  * 校验新块能否插入到指定父块下
  * - 表格仅允许插入在根节点下
  * - 表格单元格内不允许插入其他块
@@ -100,13 +42,6 @@ export const convertToText = (editor: BlockEditor, state: BlockState) => {
  * @param parentId 目标父块 id
  * @param type 新块类型
  */
-const canInsertTo = (editor: BlockEditor, parentId: string, type: keyof BlockModule) => {
-  if (type === TABLE_KEY) return parentId === editor.state.rootId;
-  const parent = editor.state.getBlock(parentId);
-  if (!parent) return false;
-  return parent.type !== TABLE_CELL_KEY && parent.parent?.type !== TABLE_CELL_KEY;
-};
-
 /**
  * 按类型定义构造新块的数据
  * @param def BlockConvert 注册的类型定义
@@ -145,24 +80,14 @@ const createAndInsert = (
 /**
  * 在指定块下方插入新块
  * - 新块数据取自 BlockConvert 注册的类型定义
- * - 若目标块是空块, 优先将空块本身转换为目标类型 (转换即保持原位替换)
  * @param editor 编辑器实例
  * @param state 目标块
  * @param type 新块类型
  */
 export const insertBelow = (editor: BlockEditor, state: BlockState, type: keyof BlockModule) => {
   const parent = state.parent;
-  const def = BlockConvert.get(editor, type);
-  if (!parent || !def) return false;
-  if (!canInsertTo(editor, parent.id, type)) return false;
-  // 空行: 直接复用当前块, 转为目标类型
-  if (isEmptyBlock(state) && canConvertTo(state, type)) {
-    convertBlock(editor, state, type);
-    // 将光标落入当前块
-    const range = new Range([Entry.create(state.id, POINT_TYPE.TEXT, 0, 0)]);
-    editor.selection.set(range, true);
-    return true;
-  }
+  if (!parent || !BlockConvert.get(editor, type)) return false;
+  if (!canInsertTo(editor, parent.id, type, getAncestorStates(state))) return false;
   return createAndInsert(editor, parent.id, state.index + 1, type);
 };
 
@@ -188,5 +113,5 @@ export const canInsertBlock = (state: BlockState, type: keyof BlockModule): bool
   const editor = state.container.editor;
   const parent = state.parent;
   if (!parent || !BlockConvert.get(editor, type)) return false;
-  return canInsertTo(editor, parent.id, type);
+  return canInsertTo(editor, parent.id, type, getAncestorStates(state));
 };

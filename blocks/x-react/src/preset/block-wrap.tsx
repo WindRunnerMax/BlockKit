@@ -1,7 +1,13 @@
 import { rewriteRemoveChild } from "@block-kit/react";
 import { cs } from "@block-kit/utils";
-import { useMemoFn, useSafeState } from "@block-kit/utils/dist/es/hooks";
-import type { BlockEditor, BlockState, SelectionChangeEvent } from "@block-kit/x-core";
+import { useForceUpdate, useMemoFn, useSafeState } from "@block-kit/utils/dist/es/hooks";
+import type {
+  BlockEditor,
+  BlockState,
+  ContentChangeEvent,
+  Listener,
+  SelectionChangeEvent,
+} from "@block-kit/x-core";
 import {
   EDITOR_EVENT,
   POINT_TYPE,
@@ -10,7 +16,7 @@ import {
   X_BLOCK_TYPE_KEY,
 } from "@block-kit/x-core";
 import type { FC } from "react";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 
 export type BlockXWrapViewProps = {
   editor: BlockEditor;
@@ -25,6 +31,8 @@ export type BlockXWrapViewProps = {
 const BlockXWrapView: FC<BlockXWrapViewProps> = props => {
   const { editor, state, preventSelectionCover } = props;
   const [selected, setSelected] = useSafeState(false);
+  const { forceUpdate } = useForceUpdate();
+  const flushing = useRef(false);
 
   /**
    * 设置 Wrap Block DOM 节点
@@ -37,12 +45,32 @@ const BlockXWrapView: FC<BlockXWrapViewProps> = props => {
     props.onRef && props.onRef(ref);
   };
 
+  /**
+   * 监听本块的内容变更: 块属性 (如 type) 是原地修改的, 引用不变,
+   * React.memo 的浅比较无法感知, 需主动刷新以更新 data-block-type 等属性
+   */
+  const onContentChange: Listener<"CONTENT_CHANGE"> = useMemoFn((e: ContentChangeEvent) => {
+    if (flushing.current || !e.changes[state.id]) return void 0;
+    flushing.current = true;
+    Promise.resolve().then(() => {
+      flushing.current = false;
+      forceUpdate();
+    });
+  });
+
   const onSelectionChange = useMemoFn((e: SelectionChangeEvent) => {
     const { current } = e;
     const entry = current && current.map[state.id];
     const isSelected = entry && entry.type === POINT_TYPE.BLOCK;
     setSelected(!!isSelected);
   });
+
+  useEffect(() => {
+    editor.event.on(EDITOR_EVENT.CONTENT_CHANGE, onContentChange);
+    return () => {
+      editor.event.off(EDITOR_EVENT.CONTENT_CHANGE, onContentChange);
+    };
+  }, [editor.event, onContentChange]);
 
   useEffect(() => {
     if (preventSelectionCover) return void 0;

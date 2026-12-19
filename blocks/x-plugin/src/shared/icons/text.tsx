@@ -2,7 +2,6 @@ import type { FC } from "react";
 
 /**
  * 文本块 T 图标
- * - 与 DocEditor 侧栏第一个图标 (doc-toolbar/icons/text.tsx) 同一 path, 表示文本块
  */
 export const TextIcon: FC = () => (
   <svg

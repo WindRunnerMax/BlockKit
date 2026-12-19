@@ -540,3 +540,252 @@ shared/utils/
 5. 在菜单上点击「复制」→ 菜单与图标关闭（动作已执行）
 
 测试：navigator 4 suites / 33 tests 通过；tsc / ESLint 通过。
+
+### 11.15 第七轮修订（空行面板状态驱动，去掉 NavTrigger 的 InsertList 铺平分支）
+
+用户反馈：空行面板不应把类型列表"铺平"；「在下方添加」应复用空行的一级面板（DocEditor 空行菜单形态：顶部 signal 图标 + 下方 banner 列表）；从设计上节点渲染应直接按 state 决定，不要额外状态分支。
+
+**重构**：
+- `NavTrigger`：删除 `isEmpty` / `InsertList` / 空行 vs 非空行的 MenuIcon 分支与 `menuPopupVisible` 状态，统一 `MenuIcon = <NavMenu ...>{IconDom}</NavMenu>`，完全由 `NavMenu` 内插件按 `context.state` 渲染
+- `BlockActionNavPlugin.renderMenu(context)`：按 `isEmptyBlock(state)` 分支
+  - 空行 → `renderInsertPanel(context, "empty")`：signal 区固定插入图标 `INSERT_SIGNAL_ITEMS`（文本 / 标题1 / 标题2 / 标题3 / 引用块 / 无序 / 有序）+ banner 区插入列表（`renderInsertList`：文本 / 标题 / 引用块 / 无序 / 有序 / 代码块 / 表格）
+  - 非空行 → 原块操作面板（signal 可转换图标 + banner 复制/剪切/删除/在下方添加）
+- 「在下方添加」`NavMenuItem.popup` 复用 `renderInsertPanel(context, "below")`（同一渲染函数，mode 决定点击行为：empty 优先 convert 当前空块 / below 在下方 `insertBlocksAt`）
+- `renderInsertList` 支持 `onSelect` 回调；可用性判断改为 `BlockConvert.get`（类型定义）而非 `plugin.map`
+
+**浏览器实测**：
+- 空行（清空 desc 后）hover：`+` 图标 → 240px 面板，signal = `文本/标题1/标题2/标题3/引用块/无序列表/有序列表`，banner = `文本/标题/引用块/无序列表/有序列表/代码块/表格`
+- 非空行 hover → 「在下方添加」hover：二级面板 240×347 独立侧栏（x=8），signal = 同上的插入图标集，banner = 插入列表，结构与空行一级面板一致
+
+测试：`menu.test.ts` 新增空行插入面板断言（signal+banner），共 4 suites / 33 tests 通过；tsc / ESLint 通过。
+
+### 11.16 第八轮修订（协议语义纠正 + 插件内渲染）
+
+用户明确 `NavigatorResult` 三字段语义（与 DocEditor `renderIcon/renderSignal/renderBanner` 对应，但实现上 Everything 都在插件内部渲染）：
+
+| 字段 | 语义 | 提供者 |
+| --- | --- | --- |
+| `icon` | hover 块时块左侧的小图标 | 7 个块类型插件；空行由 `EmptyLineNavPlugin`（仅 `isEmptyBlock` 时返回 `IconPlus`） |
+| `simple` | 面板分割线上方的一排图标（T / H1 / H2 / H3 / 引用 / 无序 / 有序） | `BlockActionNavPlugin`（按 state 过滤不可转换项；空行显示全部 7 项） |
+| `menu` | 面板分割线下方的一排操作行 | `BlockActionNavPlugin`（非空：复制/剪切/删除/在下方添加；空行：插入类型列表）；`ClipboardNavPlugin` 也可单独追加操作行 |
+
+**改动**：
+- `types/index.ts`：重写注释与字段说明（`icon` / `simple` / `menu`），移除对 DocEditor API 名的引用
+- `utils/schedule.ts`：`icons` / `simples` / `menus` 各取对应字段
+- 7 个块插件（text / heading / quote / bullet / ordered / code / table）：`renderNavigator` 改为 `icon`
+- `EmptyLineNavPlugin`：`icon` 仅在 `isEmptyBlock(state)` 时返回 `<IconPlus />`（之前未判断导致非空块 hover 也显示 +）
+- `BlockActionNavPlugin`：`simple` 渲染分割线上方图标组（`renderSignalItems`），`menu` 渲染分割线下方操作行（`renderBannerRows`）；空行与「在下方添加」二级面板共用 `renderInsertPanel(context, "empty" | "below")`
+- `NavMenu`：合并 `simple`（分割线上方 `signal-panel`）与 `menu`（分割线下方 `banner-menus`）
+- `NavTrigger`：hover 小图标取 `icons`（兼容回退取 `simples`）
+- `insertBlocksAt` 支持 `merge` 字段（signal 中 H1/H2/H3 点击转/插时写入 `level`）
+- 源码注释去掉 "DocEditor/对齐 DocEditor/renderSignal/renderBanner" 等引用字样，改为本项目的自描述
+
+**浏览器实测**：
+- 非空文本块：hover 图标为 T；面板 signal = `标题1/标题2/标题3/无序列表/有序列表`（不可转换项如引用块隐藏），banner = `复制/剪切/删除/在下方添加`
+- 空行（清空 desc）：hover 图标为 `+`；signal = `文本/标题1/标题2/标题3/引用块/无序列表/有序列表`，banner = 插入列表 7 项
+- 「在下方添加」二级面板：signal = 当前块可转换图标组 + banner = 插入列表（复用 `renderInsertPanel`，240px 宽独立侧栏）
+
+测试：navigator 4 suites / 33 tests 通过；tsc / ESLint 通过。
+
+### 11.17 第九轮修订（三种状态总结确认：空行一级面板 / 非空块面板 / 下方添加复用一级面板）
+
+用户总结（这是最终语义，后续以此为唯一依据）：
+
+| # | 状态 | 面板内容 |
+| --- | --- | --- |
+| 1 | **空行** | 普通一级面板：simple 图标区（分割线上方）+ menu 条目列表（分割线下方） |
+| 2 | **带块结构的块**（非空块） | 可转换为别的形式（simple 可转换图标区）+ 剪贴板等操作行（menu：复制/剪切/删除/在下方添加） |
+| 3 | **在下方添加** | 先添加一个空行，该行基础一定是空行 → **直接复用一级普通面板**（同一个渲染函数、空行 view） |
+
+**本轮实现**（`actions-menu.tsx` 重写）：
+
+- 单一数据源 `PANEL_ITEMS`：文本 / 标题1 / 标题2 / 标题3 / 引用块 / 无序列表 / 有序列表 / 代码块 / 表格（9 项）。`simple` 图标区与 `menu` 列表区都只是「渲染同一组 PANEL_ITEMS（按 `isItemEnabled` 过滤）」的不同容器形态，不再有第二套列表定义。
+- `isItemEnabled`：目标类型必须有 `BlockConvert` 注册定义；空行（`isEmptyBlock`）除当前块类型自身外均可用；非空块必须 `canConvertTo`（类型定义字段子集），不可转换项直接隐藏（不渲染禁用态）。
+- `applyItem(context, item, mode)`：`mode="empty"` 空行能转换则复用当前空块，否则下方插入；`mode="below"` 始终在当前块下方插入。
+- `renderPanelContent(context, mode)` = 分割线上方 `renderSignalItems`（PANEL_ITEMS 图标区）+ 分割线下方 `renderItemList`（PANEL_ITEMS 图标+文案列表）。
+- **状态 1** 空行：`simple` 返回 `renderSignalItems`（空行 view 下的可用项）+ `menu` 返回 `renderItemList`（同源同可用项）。
+- **状态 2** 非空块：`simple` 返回可转换项 `renderSignalItems` + `menu` 返回 `renderActionRows`（复制/剪切/删除/在下方添加）。
+- **状态 3** 在下方添加：`createNextEmptyState(state)` 构造「新空行」的 state view（`type=text`, 空 delta/children, length=0），`popup` 直接调 `renderPanelContent({ ...context, state: emptyState }, "below")` —— 与一级空行面板使用同一渲染，点击走 below 插入。
+
+**浏览器实测（1440×900 Chrome CDP，`localhost:8080/blocks.html`）**：
+- 状态 1 空行（清空 desc 后 hover）：hover 图标 `+`；面板 signal = `标题1/标题2/标题3/引用块/无序列表/有序列表/代码块/表格`（8 项，仅 `text` 自身不可选），列表 = 同 8 项（icon+文案）
+- 状态 2 非空块（hover「基于」段）：signal = `标题1/标题2/标题3/无序列表/有序列表/代码块`（可转换项；引用块/表格不可转换被隐藏），banner = `复制/剪切/删除/在下方添加`
+- 状态 3 hover「在下方添加」：二级面板（240px 宽，图标左侧）signal = 同空行 8 项，列表 = 同 8 项 —— 与一级空行面板结构完全一致（复用同一 `renderPanelContent`）
+
+**测试**：`test/navigator/menu.test.ts` 更新空行断言（PANEL_ITEMS 同源 8 项）并新增「在下方添加」复用空行面板断言；navigator 4 suites / **34 tests** 通过；tsc、ESLint 通过。
+
+### 11.18 第十轮修订（simple / menu 分工纠正：表格与代码块是 menu 类型，不渲染 simple signal）
+
+用户纠正（**重要，以此为准**）：
+- 第 11.16/11.17 节把 `PANEL_ITEMS` 9 项同时塞进 `simple` 与 `menu` 是错的，`menu` 列出全部 9 项不对
+- 「只有表格和代码块是 menu 类型，其他的那些块都还是 simple」
+- 「**表格和代码块不要 render signal**；定义不是一定要完全一致，分开就是为了不同的位置渲染」
+
+**最终协议语义**（`NavigatorResult`）：
+
+| 字段 | 位置 | 内容 | 提供者 |
+| --- | --- | --- | --- |
+| `icon` | hover 块左侧小图标 | 单个块类型图标（空文本为 `+`） | 各块类型插件（text/heading/quote/bullet/ordered/code/table）+ `EmptyLineNavPlugin`（仅 `isEmptyBlock`） |
+| `simple` | 面板**分割线上方**一排图标 | 文本类块**转换图标组**：文本 / 标题1 / 标题2 / 标题3 / 引用块 / 无序 / 有序 | `BlockActionNavPlugin`；**代码块 / 表格不返回 simple**（结构块无 signal 区） |
+| `menu` | 面板**分割线下方**操作行 | **所有非空块**（文本类 + 结构块）：复制 / 剪切 / 删除 / 在下方添加（带二级面板入口）；空行：结构块插入列表（代码块 / 表格） | `BlockActionNavPlugin`（剪贴板操作行对非空块始终存在，不能因为「文本块是 simple 类型」而去掉） |
+
+`simple` 与 `menu` 分开是因为**在不同位置渲染、内容不要求一致**（不是同一份数据的两种形态）。
+
+**三种状态（state 驱动）**：
+1. **空行**（`isEmptyBlock`）→ 一级面板：`simple` 转换图标组 + `menu` 结构块插入列表（代码块 / 表格）
+2. **结构块（表格 / 代码块）** → 仅 `menu` 操作行（复制 / 剪切 / 删除 / 在下方添加），**无 simple / 无 signal 区**
+3. **普通文本类块** → `simple` 转换图标组（按 `canConvertTo` 过滤，不可转换隐藏）+ `menu` 剪贴板操作行
+4. **「在下方添加」** → 空行 view（`createNextEmptyState`: `type=text`, 空 delta/children, length=0）+ `renderPanelContent(..., "below")`，**直接复用一级空行面板**；点击走下方插入
+
+**实现**（`navigator/modules/actions-menu.tsx` 重写）：
+- `SIMPLE_ITEMS`（7 项：文本 / 标题1-3 / 引用 / 无序 / 有序）；`MENU_TYPES = [code, table]`、`MENU_ITEMS`（代码块 / 表格）
+- `isMenuType(state)` 判断结构块；`renderSimpleIcons` 对结构块返回 `[]`；`isSimpleItemEnabled`（`BlockConvert.get` + 空行/`canConvertTo` 过滤）
+- `renderMenuRows(context, mode)`：结构块 → 剪贴板操作行；空行 → 插入结构块列表；「在下方添加」popup = `renderPanelContent(空行 view, "below")`
+- `renderPanelContent(context, mode)` = `renderSimpleIcons`（分割线上方）+ `renderMenuRows`（分割线下方）
+- `applySimpleItem(context, item, mode)`：`empty` 可转换则复用空块，`below` 在下方插入
+
+**验证结果**（tsc / ESLint 通过；navigator 4 suites / 35 tests 通过）：
+- 文本块：signal = `标题1/标题2/标题3/无序列表/有序列表`，banner = `复制/剪切/删除/在下方添加`
+- 代码块 / 表格：无 signal 区，banner = `复制/剪切/删除/在下方添加`
+- 空行：signal = `标题1/标题2/标题3/引用块/无序列表/有序列表`，banner = `代码块/表格`
+
+**易错点**：「只有表格和代码块是 menu 类型」指的是它们**不渲染 simple signal、只有 menu**，不代表文本类块没有 menu——文本类块的剪贴板操作行必须保留。
+
+### 11.19 第十一轮修订（块转换改为插件预定义：NavigatorResult.convert）
+
+**问题**：之前「能否转换」靠对比源 / 目标块类型的字段自动推断（源字段必须是目标字段的子集）。标题有 `level`，文本 / 列表没有，导致标题无法转成任何块，h2 的面板里没有转换图标。
+
+**用户确认的方案**：
+- 转换规则要**预定义**：A 块可以转为哪些块、具体怎么转，写在**源块插件**里
+- 转换时字段增删依据块类型定义（z）
+- 引用 → 文本不定义（引用是容器，内容在子块，不做拆包）
+- 引用块 hover 不显示图标，`icon` 返回 null
+- 删除项不要红色，与复制 / 剪切一致
+
+**协议扩展**（`navigator/types/index.ts`）：
+
+```ts
+type NavigatorConvertItem = {
+  key: string;          // 唯一标识，标题按 h1/h2/h3 拆成三项
+  to: keyof BlockModule;
+  icon: ReactNode;
+  text: string;
+  transform?: (context) => ApplyChange[] | null;  // 自定义转换
+  merge?: Record<string, unknown>;                 // 写入的字段，如 level
+};
+NavigatorResult.convert?: (context) => NavigatorConvertItem[] | null;
+NavigatorContext.convert: (context) => NavigatorConvertItem[] | null;  // 取当前块的转换项
+```
+
+- 未实现 `transform` 时，默认用 `createConvertChanges(context, to, merge)`：对比源 / 目标的类型定义，删除目标没有的字段、补目标的默认字段、写入 `merge`
+- `NavPluginCache.convert` 取首个返回非空列表的插件
+- 面板分割线上方的图标组（`simple`）直接渲染 `convert` 项；结构块（代码块 / 表格）不渲染
+
+**预定义的转换规则**：
+
+| 源块 | 可转为 | 怎么转 |
+| --- | --- | --- |
+| 标题 | H1 / H2 / H3 | 改 `level`（当前级别不显示） |
+| 标题 | 文本 | 删 `level` |
+| 标题 | 引用块 / 无序 / 有序 | 整块包进引用容器 / 改 `type`，有序补 `start` |
+| 文本 | H1 / H2 / H3 | 补 `level` |
+| 文本 | 引用块 / 无序 / 有序 | 同上 |
+| 无序列表 | 文本 / H1 / H2 / H3 / 有序 | 改 `type`，补或删 `level`、`start` |
+| 有序列表 | 文本 / H1 / H2 / H3 / 无序 | 同上 |
+| 代码块 | 不定义转换 | 代码块不转换为其他块 |
+| 引用块 | 不定义转换，无 hover 图标 | — |
+| 表格 | 不定义转换，不能由其他块转入 | — |
+
+**「整块包进引用容器」**（`wrapIntoQuote`）：在原位置创建引用块，再把当前块移进去。插入和移动会改变同一父节点的下标，必须分两次应用，否则移动时按旧下标会删错节点。包裹后根节点的子块数量不变。
+
+**入口导出**（`x-plugin/src/index.ts`），供外部编写辅助插件：
+- 类型：`NavigatorContext`、`NavigatorConvertItem`、`NavigatorIconConfig`、`NavigatorOptions`、`NavigatorPlugin`、`NavigatorResult`
+- 组件：`NavMenuItem`、`NavMenuDivider`、`TextIcon`
+- 插件：`BlockActionNavPlugin`、`EmptyLineNavPlugin`、`DEFAULT_NAV_PLUGINS`
+- 工具：`createConvertChanges`、`wrapIntoQuote`、`insertBlocksAt`、`canInsertTo`、`isEmptyBlock`、`deleteBlock`、`insertBelow`、`BlockConvert`、`z`
+
+**已移除**：`BlockConvert.getConvertibleKeys`、`canConvertTo`、`convertBlock`、`convertToText` 及 `actions-menu` 里的固定转换清单。
+
+**验证**：
+- navigator 测试 4 suites / 31 tests 通过；tsc、ESLint 通过
+- 浏览器实测：h2 面板图标为 `标题1/标题3/文本/引用块/无序列表/有序列表`；点击「文本」后类型变为 text 且无 `level`；点击「引用块」后原块进入引用容器；引用容器 hover 无图标；删除项无 danger 样式
+
+### 11.20 第十二轮修订（转换后页面不更新）
+
+**现象**：点击 T 后，块数据已变为文本（`type: "text"`，`level` 已删除），但页面上仍是标题样式；之后该块 hover 也不再出现图标。
+
+**原因一：渲染层缓存没有失效**（`x-react/src/preset/block.tsx`）
+- 块内容用 `useMemo` 缓存，依赖只有 `state.data.delta`、`editor`、`state`
+- 类型转换只改 `type` / `level`，文本不变，缓存命中，旧的标题包裹层（`renderTextWrap` 的结果）被继续沿用
+- 这是 `x-react` 的通用问题，任何只改块属性的操作都会遇到，不只是 navigator
+- 修复：缓存依赖改为 `state.version`。每次应用变更 `version` 都会自增（`Mutate.applyToBlock` 中 `block.version++`），所以任何字段变化都会重新执行 `renderTextWrap`
+- 注意：
+  - `state.data` 是**原地修改**的（`BlockState` 构造时复制一份，之后 `json.apply` 直接改这个对象，引用不变），不能拿它当依赖
+  - 不要用 `JSON.stringify(state.data)` 之类的序列化做依赖，渲染路径上开销大
+  - 只依赖 `state.data.type` 不够：h2 → h3 时类型不变、只改 `level`，页面同样不会更新
+
+**原因二：hover 监听丢失**（`navigator/components/nav-trigger.tsx`）
+- 鼠标进入 / 离开的监听在挂载时绑在「第一个子元素」上
+- 类型转换后块内容的第一个元素被替换成新节点，监听随之丢失
+- 修复：监听直接绑在外层容器 `block-kit-x-nav` 上，容器不随内容变化被替换
+
+**转换图标顺序**：T（转为纯文本）排在第一位；标题 → H1 / H2 / H3 → 引用块 → 无序 → 有序。文本块自身不能转为文本，所以没有 T。
+
+**验证**：
+- navigator 测试 4 suites / 31 tests 通过；`x-plugin` 的 tsc、ESLint 通过
+- 浏览器实测：h2 点击 T 后类型为 text，标题包裹层立即消失；随后 hover 该文本块仍出现图标，面板为 `标题1/标题2/标题3/引用块/无序列表/有序列表`；点击「标题1」后立即显示为 h1
+
+**补充**：代码块不提供转换（此前代码里有一条「代码块 → 文本」的规则，但代码块属于结构块，面板本来就不渲染转换图标，规则从未生效，已删除）。表格、代码块、引用块均不定义转换。
+
+### 11.21 x-react 视图层测试 + 外层包裹节点更新
+
+**新增测试**（`x-react/test/`，共 25 个，3 个 suite）：
+- `test/utils/editor.ts`：测试用编辑器 / 块数据构造、渲染与异步刷新辅助
+- `test/preset/wrap.test.tsx`：包裹节点属性与 DOM 登记、renderBlockWrap、选中遮罩随选区切换
+- `test/preset/block.test.tsx`：渲染结构（纯文本块 / 容器块 / 文本+子块 / 根块 / 多层嵌套）、属性变化后重新渲染、插入与删除子块、文本原地更新不重建包裹、`blockPropsAreEqual`
+- `test/preset/editable.test.tsx`：占位符（含输入法组合态）、零宽字符、只读 / 编辑器上下文、命令式渲染注册
+- `jest.config.js`：将 `@block-kit/*` 映射到源码，避免依赖构建产物
+
+**测试配置注意**：
+- 插件注册是一次性批量的：`editor.plugin.register(plugins)`，不能逐个调用
+- 块视图内部渲染时，`renderTextWrap` 会被所有插件调用，插件必须自己判断 `state.type`
+- 容器块通过 `renderBlock` 渲染时，子块需要插件显式渲染 `BlockXModel`（不能直接渲染 `context.children`）
+- 视图更新经事件与微任务完成，断言前需刷新
+
+**新发现的渲染层问题**：类型转换后，内部内容已更新（标题包裹变成文本包裹），但包裹节点的 `data-block-type` 仍是旧值。原因是 `BlockXWrapModel` 的 `React.memo` 浅比较感知不到块属性的原地修改。
+- 无效尝试 1：给 memo 加自定义比较函数读 `state.version` —— prev/next 的 `state` 是**同一个对象**且原地修改，读到的 version 都是最新值，无法比较
+- 无效尝试 2：在 `block.tsx` 的 children useMemo 依赖根块的 `state.version` —— 变化的是子块，根块 version 不变，无效
+- 修复：让 `BlockXWrapView` 自身监听 `CONTENT_CHANGE` 事件，按 `state.id` 过滤后 `forceUpdate`，与内部块视图保持一致
+
+**按 `.github/workflows/testing.yml` 完整验证**（全部通过）：
+- `pnpm run --filter '*' build`
+- `pnpm run --filter '*' lint:ts`
+- `pnpm run --filter '*' lint:circular`
+- `TZ=Asia/Shanghai pnpm run --filter '*' test`：全仓库 829 个测试通过，其中 x-react 25 个、x-plugin 48 个
+
+### 11.22 第十三轮修订（嵌套插入约束 + 空面板分割线）
+
+**Bug**：quote 里可以添加代码块和表格、表格里可以添加表格（菜单显示了但点击静默失败）。
+
+**用户明确的设计**（重要）：
+- 要支持一个「hook」（钩子/工具函数），让 navigator 插件可以自己扩展判断；**不是** React 的 useMemo/useState hook
+- 祖先链在**面板展开时**计算，不要放在 NavTrigger 里每个块渲染都跑一遍
+- simple（上方图标区）和 menu（下方操作区）都需要祖先链，**在上层容器（NavMenu）算一次**，两者共用
+
+**实现**：
+- `getAncestorStates(state)`（导出，供插件扩展）：按 parent 向上遍历收集祖先链（不含自身），带 visited 防环
+- `NavigatorContext` 加 `ancestors` 字段；`NavMenu` 面板容器用 useMemo 计算一次，simple/menu 插件共用同一个 `panelContext`
+- `canInsertTo(editor, parentId, type, ancestors?)` 接收祖先链，按 `INSERT_FORBIDDEN_ANCESTORS` 规则判断：
+  - 代码块：禁止插入到引用块内
+  - 表格：禁止插入到引用块 / 表格 / 表格单元格内
+  - 不传 ancestors 时现场遍历（把 parent 自身纳入链）
+- `actions.ts` 的 `insertBelow` / `canInsertBlock` 也用祖先链校验
+- 菜单渲染时空行插入列表用 `canInsertTo` 过滤；结构块（代码块/表格）不应出现在 quote/table 内
+
+**分割线修复**：`renderMenuRows` 在没有可插入类型时返回 `null`（不再返回空 div），`NavMenu` 的 `hasBanner` 才能正确判断；`block-kit-x-nav-signal-menus-no-banner` 类去掉 `border-bottom`，下方无内容时不显示分割线。
+
+**注意**：不要在 NavTrigger 中用 React hook 遍历祖先链——那会让每个块渲染都执行；应在面板容器 NavMenu 中计算。
+
+**测试**：新增 `test/navigator/ancestor.test.ts`（祖先链遍历、quote/table 嵌套约束），navigator 5 suites / 37 tests 通过；tsc、ESLint 通过；testing.yml 四步全通过。
+
+**浏览器实测**：根节点空行显示「代码块/表格」；引用块内空行 banner 为空且无分割线；表格内空行被约束。

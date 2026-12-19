@@ -1,3 +1,11 @@
+import {
+  IconH1,
+  IconH2,
+  IconH3,
+  IconOrderedList,
+  IconQuote,
+  IconUnorderedList,
+} from "@arco-design/web-react/icon";
 import { Priority } from "@block-kit/react";
 import { getId } from "@block-kit/utils";
 import type {
@@ -9,9 +17,14 @@ import type { TextEditor } from "@block-kit/x-core";
 import { BlockXPlugin } from "@block-kit/x-react";
 import type { ReactNode } from "react";
 
+import { BULLET_KEY } from "../bullet/types";
+import { HEADING_KEY } from "../heading/types";
 import type { NavigatorResult } from "../navigator/types";
+import { ORDERED_KEY } from "../ordered/types";
+import { QUOTE_KEY } from "../quote/types";
 import { TextIcon } from "../shared/icons/text";
 import { BlockConvert } from "../shared/modules/block-convert";
+import { wrapIntoQuote } from "../shared/utils/block-create";
 import { createTextData, getBlockText } from "../shared/utils/clipboard";
 import { createComplexTextEditor } from "../shared/utils/text";
 import type { RenderToolbarContext } from "../toolbar/utils/schedule";
@@ -73,11 +86,29 @@ export class TextXPlugin extends BlockXPlugin {
   public renderNavigator(): NavigatorResult {
     return {
       // 文本块 hover 展示 T 图标; 空文本块不提供 (交给 EmptyLineNavPlugin 的加号)
-      simple: context => {
+      icon: context => {
         const state = context.state;
         if (state.type !== TEXT_KEY) return void 0;
         if (!state.length && !state.children.length) return void 0;
         return { el: <TextIcon /> };
+      },
+      // 文本块可转为: 标题 (h1/h2/h3) / 引用块 (整块包进引用容器) / 无序列表 / 有序列表
+      convert: context => {
+        if (context.state.type !== TEXT_KEY) return null;
+        return [
+          { key: "h1", to: HEADING_KEY, icon: <IconH1 />, text: "标题1", merge: { level: "h1" } },
+          { key: "h2", to: HEADING_KEY, icon: <IconH2 />, text: "标题2", merge: { level: "h2" } },
+          { key: "h3", to: HEADING_KEY, icon: <IconH3 />, text: "标题3", merge: { level: "h3" } },
+          {
+            key: "quote",
+            to: QUOTE_KEY,
+            icon: <IconQuote />,
+            text: "引用块",
+            transform: wrapIntoQuote,
+          },
+          { key: "bullet", to: BULLET_KEY, icon: <IconUnorderedList />, text: "无序列表" },
+          { key: "ordered", to: ORDERED_KEY, icon: <IconOrderedList />, text: "有序列表" },
+        ];
       },
     };
   }

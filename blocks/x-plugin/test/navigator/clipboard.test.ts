@@ -45,6 +45,8 @@ const createContext = (editor: BlockEditor, closePopup = () => void 0) => {
     editor,
     closePopup,
     restoreSelection: () => void 0,
+    convert: () => null,
+    ancestors: [],
   };
   return context;
 };
@@ -95,9 +97,14 @@ describe("navigator action menu plugin", () => {
     expect(typeof result.menu).toBe("function");
   });
 
-  it("should render menu element", () => {
+  it("should render menu element for non-empty blocks", () => {
     const editor = createEditor();
-    const menu = BlockActionNavPlugin.renderNavigator().menu!(createContext(editor));
-    expect(menu).toBeTruthy();
+    const result = BlockActionNavPlugin.renderNavigator();
+    // 非空块 (文本类 / 结构块) 均提供 menu 剪贴板操作行
+    expect(result.menu!(createContext(editor))).toBeTruthy();
+    // 未定义转换时不渲染转换图标
+    const state = editor.state.getBlock("block1")!;
+    const codeCtx = { ...createContext(editor), state: { ...state, type: "code" } as never };
+    expect(result.menu!(codeCtx)).not.toBeNull();
   });
 });

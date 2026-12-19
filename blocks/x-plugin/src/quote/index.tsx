@@ -1,12 +1,10 @@
 import "./styles/index.scss";
 
-import { IconQuote } from "@arco-design/web-react/icon";
 import { getId } from "@block-kit/utils";
 import type { DeserializeContext, SerializeContext } from "@block-kit/x-core";
 import type { ReactBlockContext } from "@block-kit/x-react";
 import { BlockXModel, BlockXPlugin } from "@block-kit/x-react";
 
-import type { NavigatorResult } from "../navigator/types";
 import { BlockConvert } from "../shared/modules/block-convert";
 import { DEFINE_QUOTE_TYPE, QUOTE_KEY } from "./types/index";
 
@@ -55,14 +53,5 @@ export class QuoteXPlugin extends BlockXPlugin {
         <BlockXModel editor={this.editor} state={state}></BlockXModel>
       </div>
     );
-  }
-
-  public renderNavigator(): NavigatorResult {
-    return {
-      simple: context => {
-        if (context.state.type !== QUOTE_KEY) return void 0;
-        return { el: <IconQuote /> };
-      },
-    };
   }
 }

@@ -1,6 +1,6 @@
 import "../styles/nav-trigger.scss";
 
-import { cs, isHTMLElement, isUndef } from "@block-kit/utils";
+import { cs, isUndef } from "@block-kit/utils";
 import { useMemoFn } from "@block-kit/utils/dist/es/hooks";
 import type { BlockEditor } from "@block-kit/x-core";
 import { Entry, POINT_TYPE, Range } from "@block-kit/x-core";
@@ -10,40 +10,15 @@ import { useMemo, useRef, useState } from "react";
 
 import { Trigger } from "../../shared/component/trigger";
 import { useTriggerContext } from "../../shared/hooks/use-trigger";
-import { BlockConvert } from "../../shared/modules/block-convert";
-import { insertBlocksAt } from "../../shared/utils/block-create";
 import type { NavigatorContext, NavigatorOptions, NavigatorPlugin } from "../types";
 import { getNavigatorPlugins } from "../utils/schedule";
 import { NavMenu } from "./nav-menu";
 
-/** 空行「在下方添加」的类型顺序 */
-const INSERT_TYPES = ["text", "heading", "quote", "bullet", "ordered", "code", "table"];
-/** 插入列表的默认文案 */
-const INSERT_TEXT: Record<string, string> = {
-  text: "文本",
-  heading: "标题",
-  quote: "引用块",
-  bullet: "无序列表",
-  ordered: "有序列表",
-  code: "代码块",
-  table: "表格",
-};
-
-/**
- * 判断块是否为空行
- * - 没有子块, 且文本长度为 0
- */
-const isEmptyLine = (state: ReactBlockWrapContext["state"]): boolean => {
-  // 没有子块且文本长度为 0: 空列表项 (bullet/ordered 空项) 同样视为空行, 与 text 空块一致
-  return state.children.length === 0 && state.length <= 0;
-};
-
 /**
  * Navigator 包装组件 (复用 shared Trigger 侧栏)
- * - hover 块 → 展示块类型图标 (simple / icon 插件提供)
- * - 点击图标 → 选中整块, 由外层 Trigger 在图标左侧展开侧栏面板
- * - 非空行: 面板内容由菜单插件渲染 (signal + banner 操作项)
- * - 空行: 面板内容为「在下方添加」类型列表 (复用 BlockConvert 注册的类型定义)
+ * - hover 块 → 展示块类型图标 (icon 插件提供)
+ * - hover 图标 → 在图标左侧展开侧栏面板 (分割线上方为转换图标, 下方为操作行)
+ * - 面板内容全部由插件按当前块状态渲染
  * - 只读模式: 不包装, 直接渲染原始内容
  */
 export const NavTrigger: FC<{
@@ -54,7 +29,6 @@ export const NavTrigger: FC<{
 }> = props => {
   const trigger = useTriggerContext();
   const [iconVisible, setIconVisible] = useState(false);
-  const [menuPopupVisible, setMenuPopupVisible] = useState(false);
   const cachedSelection = useRef<Range | null>(null);
 
   const plugins = useMemo(() => {
@@ -62,7 +36,6 @@ export const NavTrigger: FC<{
   }, [props.editor, props.plugins]);
 
   const closePopup = useMemoFn(() => {
-    setMenuPopupVisible(false);
     setIconVisible(false);
   });
 
@@ -81,13 +54,14 @@ export const NavTrigger: FC<{
       editor: editor,
       closePopup,
       restoreSelection,
+      convert: plugins.convert,
+      // 面板容器 NavMenu 会用真实祖先链覆盖此默认值; 图标渲染阶段无需遍历
+      ancestors: [],
     };
     return ctx;
-  }, [props.context, closePopup]);
+  }, [props.context, closePopup, plugins.convert]);
 
-  const isEmpty = isEmptyLine(props.context.state);
-
-  // hover 图标: 优先 icon (兼容), 其次 simple (块类型插件 / EmptyLineNavPlugin)
+  // hover 小图标: 块类型插件 / EmptyLineNavPlugin 提供的 icon (取首个返回非空配置)
   const icon = useMemo(() => {
     for (const func of plugins.icons) {
       const res = func(navContext);
@@ -96,60 +70,27 @@ export const NavTrigger: FC<{
     return null;
   }, [plugins, navContext]);
 
-  const simple = useMemo(() => {
+  // 兼容回退: 未提供 icon 时, 用第一个 simple 的 el 作为 hover 图标 (不再参与面板第一层)
+  const simpleFallback = useMemo(() => {
     if (icon) return null;
     for (const func of plugins.simples) {
       const res = func(navContext);
-      if (!isUndef(res)) return res;
+      if (!isUndef(res) && res) return res.el;
     }
     return null;
   }, [icon, plugins, navContext]);
-
-  /** 空行「在下方添加」类型列表 (复用 BlockConvert 注册的块类型定义) */
-  const InsertList = useMemo(() => {
-    const types = INSERT_TYPES.filter(type => !!BlockConvert.get(props.editor, type));
-    return (
-      <div className="block-kit-x-nav-menus" onMouseDown={e => e.preventDefault()}>
-        {types.map(type => (
-          <div
-            key={type}
-            className="block-kit-x-nav-menu"
-            onMouseDown={e => e.preventDefault()}
-            onClick={() => {
-              const state = props.context.state;
-              const parent = state.parent;
-              if (!parent) return void 0;
-              insertBlocksAt(props.editor, parent.id, state.index + 1, [type as never]);
-              closePopup();
-            }}
-          >
-            <span className="block-kit-x-nav-menu-name">{INSERT_TEXT[type] || type}</span>
-          </div>
-        ))}
-      </div>
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.editor]);
 
   // 只读模式下不包装, 避免暴露操作入口
   if (props.editor.state.isReadonly()) {
     return props.children as ReactElement;
   }
 
-  // 图标与简易图标都为空时, 直接渲染原始内容
-  if (!icon && !simple) {
+  // 图标与回退都为空时, 直接渲染原始内容
+  if (!icon && !simpleFallback) {
     return props.children as ReactElement;
   }
 
-  const onNavRef = (ref: HTMLElement | null) => {
-    if (!ref) return;
-    const firstChild = ref.children[0];
-    if (!isHTMLElement(firstChild)) return;
-    firstChild.onmouseenter = e => trigger.current.onMouseEnter(e);
-    firstChild.onmouseleave = e => trigger.current.onMouseLeave(e);
-  };
-
-  const iconEl: ReactNode = icon ? icon.el : simple;
+  const iconEl: ReactNode = icon ? icon.el : simpleFallback;
   const iconClassName = icon ? icon.className : void 0;
   const disabled = icon ? icon.disabled : false;
 
@@ -166,7 +107,7 @@ export const NavTrigger: FC<{
         cachedSelection.current = props.editor.selection.get();
       }}
       onClick={() => {
-        // 点击图标选中整块, 与 DocEditor 的 onSelect 行为一致
+        // 点击图标选中整块
         const range = new Range([Entry.create(props.context.state.id, POINT_TYPE.BLOCK)]);
         props.editor.selection.set(range, true);
       }}
@@ -175,18 +116,7 @@ export const NavTrigger: FC<{
     </div>
   );
 
-  // 空行: 面板内容为「在下方添加」类型列表; 非空行: 菜单插件渲染面板
-  const MenuIcon = isEmpty ? (
-    <Trigger
-      uncontrolled
-      popup={() => InsertList}
-      duration={300}
-      position="left"
-      popupAlign={{ top: 0, left: -8 }}
-    >
-      {IconDom}
-    </Trigger>
-  ) : (
+  const MenuIcon = (
     <NavMenu
       closePopup={closePopup}
       editor={props.editor}
@@ -209,9 +139,11 @@ export const NavTrigger: FC<{
       duration={props.options.hoverDelay ?? 300}
     >
       <div
-        ref={onNavRef}
-        className={cs("block-kit-x-nav", menuPopupVisible && iconVisible && "block-kit-x-active")}
+        className={cs("block-kit-x-nav", iconVisible && "block-kit-x-nav-icon-visible")}
         data-nav-menu
+        // 监听绑在容器上: 块内容会因类型转换等操作被替换, 绑定在子元素上会丢失监听
+        onMouseEnter={e => trigger.current.onMouseEnter(e)}
+        onMouseLeave={e => trigger.current.onMouseLeave(e)}
       >
         {props.children}
       </div>

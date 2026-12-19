@@ -1,6 +1,6 @@
 @import '../../../node_modules/@block-kit/utils/dist/style/vars';
 
-// 侧栏面板: 对齐 DocEditor doc-trigger-menu (width 240px, padding 7px)
+// 侧栏面板: 宽 240px, 内边距 7px
 .block-kit-x-nav-menus {
   background-color: var(--color-bg-1);
   border: 1px solid var(--color-border-2);
@@ -12,7 +12,7 @@
   width: 240px;
 }
 
-// signal 区: 唯一的分割线由 border-bottom 提供 (DocEditor 没有额外的 divider 线)
+// 分割线上方图标区: 分割线由 border-bottom 提供, 下方不再重复插入 divider
 .block-kit-x-nav-signal-menus {
   border-bottom: 1px solid var(--color-border-2);
   box-sizing: border-box;
@@ -20,6 +20,12 @@
   flex-wrap: wrap;
   padding-bottom: 5px;
   padding-top: 2px;
+
+  // 下方无操作行时不展示分割线
+  &.block-kit-x-nav-signal-menus-no-banner {
+    border-bottom: 0;
+    padding-bottom: 2px;
+  }
 }
 
 .block-kit-x-nav-signal-menu {
@@ -35,7 +41,7 @@
 
   &:hover {
     background-color: var(--color-fill-2);
-    color: rgb(var(--arcoblue-6));
+    // color: rgb(var(--arcoblue-6));
   }
 }
 
@@ -56,14 +62,6 @@
 
   &:hover {
     background-color: var(--color-fill-2);
-  }
-
-  &.block-kit-x-nav-menu-danger {
-    color: rgb(var(--danger-6));
-
-    &:hover {
-      background-color: rgba(var(--danger-1), 0.8);
-    }
   }
 
   .arco-icon {
@@ -101,7 +99,7 @@
   opacity: 0.6;
 }
 
-// 分割线: 仅用于 banner 内「在下方添加」前的分隔 (DocEditor menu.scss 的 doc-trigger-menu-cut)
+// 分割线: 用于操作行内「在下方添加」前的分隔
 .block-kit-x-nav-divider {
   background-color: var(--color-border-2);
   height: 1px;
