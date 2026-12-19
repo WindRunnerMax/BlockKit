@@ -404,16 +404,139 @@ type DocToolbarPlugin = {
 
 | # | 问题 | 说明 / 建议 |
 | --- | --- | --- |
-| 1 | **quote / table 未注册 `BlockConvert`** | `canConvertTo(state, "quote")` 恒为 false，signal 区「转引用块」永远 disabled；`insertBelow` 依赖 `BlockConvert.get`，二级弹层里「引用块」「表格」点击后静默不生效（回归只点了第一项「文本」）。需给 `QuoteXPlugin` / `TableXPlugin` 补 `DEFINE_*_TYPE` 注册；table 是容器块，还需评估 `insertBelow` 生成子块的完整结构 |
+| 1 | ~~quote / table 未注册 `BlockConvert`~~ | **已修**：`QuoteXPlugin` / `TableXPlugin` 在 `setup()` 中 `BlockConvert.register(DEFINE_*_TYPE)` |
 | 2 | **点击图标会关闭整个弹层** | `onClick` 的 `closePopup()` 把 `iconVisible` / `menuPopupVisible` 一起置 false；因此菜单**只能靠 hover 图标打开**，点击图标是「选中整块并关闭」。这与 DocEditor 的 `onSelect` 一致，但交互是否要改成「点击图标打开菜单」需确认 |
 | 3 | **多次 `state.apply` 导致撤销多步** | `moveBlock` 拆两次 apply、`insertBelow` 一次、`convertBlock` 一次、`deleteBlock` 一次。尤其移动块需要撤销两次。建议用 `editor.history.batch()` 包住一次用户动作 |
 | 4 | **新菜单结构下复制/剪切未回归** | 复制/剪切仍在 banner 区且调用 `restoreSelection()`，但改成 hover 打开菜单后没有重新用浏览器验证；`cacheSelection` 在图标 `onMouseDown` 缓存，hover 打开时不会触发 mousedown，需确认 `restoreSelection` 拿到的还是有效选区 |
 | 5 | **`position="right"` 的 popupAlign 语义** | DocEditor 用 `{ left: 10, right: 10 }`，我们的 `popupAlign` 只有 `{ top, left }`，二级弹层用了 `{ top: 0, left: 10 }`。若要完全对齐需扩展 `popupAlign` |
 | 6 | **视觉主题差异** | DocEditor 编译后是暗色主题（图标背景 `rgb(23,23,26)`、边框 `rgb(72,72,73)`）；我们用了 Arco CSS 变量随主题适配（亮色实测 `rgb(229,230,235)`）。属有意取舍，如需像素级对齐暗色需单独处理 |
-| 7 | **`simple` / `icon.disabled` 仍无插件使用** | `nav-trigger` 已支持回退与禁用态，但目前没有 `NavigatorPlugin` 提供 `simple` 或返回 `disabled: true`，属于预留能力 |
+| 7 | ~~`simple` / `icon.disabled` 仍无插件使用~~ | **已修**：`EmptyLineNavPlugin` 提供空行 `simple` 图标；`icon.disabled` 时直接隐藏（不可用项隐藏而非禁用） |
 | 8 | **大纲 `doc-anchor` 不做** | 用户明确排除，仅在第 11.5 节记录规格以免混淆 |
 
 ### 11.9.3 交互说明（供下次参考）
 
 - CDP 的 `Input.dispatchMouseEvent` 点击与 React 合成事件时序不稳，验证菜单项用 `element.click()`；验证 hover 弹层必须用真实 `mouseMoved` 分两步移动（`element.click()` 不派发 `mouseenter`）
 - 断言以 `window.editor.state` 为准，不要用 `data-block-type` 等渲染属性（数据变更后可能滞后）
+
+### 11.10 第二轮修订（侧栏交互对齐 DocEditor）
+
+#### 11.10.1 用户确认的决策
+
+| 项 | 结论 |
+| --- | --- |
+| 上移 / 下移 | **不需要**，已移除（模块与测试） |
+| 代码块 / 表格 banner | 仅「空行」可用（DocEditor `isEmptyLine` 规则），非空行不展示 |
+| 空行与非空行 | 空行 hover 展示 `simple` 图标（默认加号），点击直接展开「在下方添加」类型列表；非空行 hover 展示块类型 `icon`，点击选中整块并展开操作菜单 |
+| 在下方添加 | 复用一级菜单的插入列表（复用 `BlockConvert` 注册的类型定义），不再额外维护一套列表；二级通过 `NavMenuItem` 的 `popup` 悬浮展开 |
+| 不可转换项 | **隐藏**（不渲染），不渲染 disabled 态 |
+| `SharedTypes` | 更名为 `z`（`shared/modules/z.ts`，`class Z`，`z.string / z.number / z.array / z.infer`） |
+| `Trigger` | 侧栏结构不再依赖 `shared/component/trigger.tsx`：`NavTrigger` 自管理 hover 延时、面板定位（图标右侧 `block-kit-x-nav-aside`）、外部点击关闭；`NavMenuItem` 的二级面板也自行 hover 展开 |
+| core | **不改 core**（`x-core` / `packages/core` 的暂存改动为其他工作，与本计划无关） |
+
+#### 11.10.2 本轮实现文件
+
+```
+navigator/
+  components/nav-trigger.tsx   // 自管理 hover 图标 + 侧栏面板，空行/非空行分支
+  components/nav-menu.tsx      // NavMenuItem (含二级 popup) + NavMenuDivider
+  modules/actions-menu.tsx     // BlockActionNavPlugin: signal (可转换类型) + banner (复制/剪切/删除/在下方添加)
+  modules/empty-line.tsx       // EmptyLineNavPlugin: 空行 simple 图标
+  modules/actions.ts           // isEmptyBlock / deleteBlock / canConvertTo / getConvertibleKeys / convertBlock / convertToText / insertBelow / insertAtRoot / canInsertBlock
+  modules/index.ts             // DEFAULT_NAV_PLUGINS = [BlockActionNavPlugin, EmptyLineNavPlugin]
+  styles/nav-trigger.scss      // hover 图标 + 侧栏面板样式
+  styles/nav-menu.scss         // 菜单卡片、signal 图标区、banner 列表、二级面板
+shared/modules/
+  block-convert.ts             // getConvertibleKeys: 对比源/目标类型定义字段判定可转换
+  z.ts                         // 原 shared-types.ts（SharedTypes -> z）
+shared/utils/
+  block-create.ts              // insertBlocksAt / isEmptyBlock: 按类型定义构造新块
+```
+
+#### 11.10.3 块转换规则（`BlockConvert.getConvertibleKeys`）
+
+- 源类型定义 `fromDef` 的每个字段都必须存在于目标类型定义 `toDef` 中（`fromKeys.every(k => k in toDef)`），否则转换会丢失字段（如 text 的 `delta` 转入只有 `type` 的 quote），视为不可转换 → 菜单里隐藏
+- 转换 op 由 `BlockConvert.transform` 对比两份定义生成：删除 `toDef` 不存在的字段、补齐源定义缺失的目标默认字段、合并 `merge`
+- `z` 只声明字段与默认值：`z.string(default?) / z.number(default?) / z.array(default?)`，`z.infer<typeof DEFINE>` 推导可选/必填字段
+
+#### 11.10.4 测试
+
+- `x-plugin/test/navigator/`：`actions.test.ts` / `menu.test.ts` / `clipboard.test.ts` / `schedule.test.ts` 按新规则更新，**4 suites / 33 tests 通过**
+- 已移除上移/下移相关用例；新增空行转换复用、不可转换隐藏、只读不渲染菜单等断言
+- `tsc -p tsconfig.json --noEmit`、ESLint（`src/navigator` 等）通过（仅剩仓库既有无关告警：`packages/plugin/src/emoji`、`packages/utils/src/env.ts`）
+
+### 11.11 第三轮修订（simple / menu 类型划分与视觉实测）
+
+用户反馈（浏览器实测截图）问题与修复：
+
+| 项 | 问题 | 修复 |
+| --- | --- | --- |
+| 浮动图标错位 | `.block-kit-x-nav-aside` 缺少定位样式，占满整行并与块内容换行 | `nav-trigger.scss` 增加 `.block-kit-x-nav { position: relative }`、`.block-kit-x-nav-aside { position: absolute; top: 0; right: 100%; margin-right: 8px; z-index: 1000 }`，图标回到块左侧外沿（实测图标 x=295 vs 块 x=333） |
+| 面板尺寸/背景 | 面板占满整行、无卡片背景 | `.block-kit-x-nav-panel` 绝对定位在图标右侧 `left: calc(100% + 4px)`，卡片样式（bg-2 背景 + 4px 圆角 + 阴影）；菜单项宽 242、高 198 |
+| hover 离开即收起 | 鼠标移入菜单时图标消失 | `onBlockLeave` 延迟 200ms 隐藏 + `onAsideEnter/onAsideLeave` 维持展开；菜单打开时点击外部关闭 |
+| simple / menu 类型划分 | 只有代码块和表格是 menu 类型，其他块都是 simple 类型 | 类型协议收敛为 `simple`(hover 图标) + `menu`(面板内容)；7 个块插件 `renderNavigator` 统一改为 `simple`；`BlockActionNavPlugin` 为所有非空块提供 `menu` 面板（signal 可转换项 + 复制/剪切/删除/在下方添加）；空行由 `EmptyLineNavPlugin` 的 simple 加号 + `InsertList` 处理 |
+| 图标视觉 | 图标过小无边框 | `.block-kit-x-nav-icon` 恢复 30x30、1px 边框、4px 圆角、4px 阴影、16px 字号 |
+
+实测（Chrome headless + CDP，`http://localhost:8080/blocks.html`）：
+- hover 块 → 图标出现在块左侧（`x=295,y=103`），不占行高
+- 点击图标 → 面板出现在图标右侧（`x=329,y=103`，242x198），选中整块
+- 空行 → 图标为加号，点击展开「在下方添加」类型列表
+- 测试：navigator 4 suites / 33 tests 通过；tsc / ESLint 通过
+
+### 11.12 第四轮修订（恢复 Trigger 侧栏 + 对齐 DocEditor 面板）
+
+用户要求：恢复原 `Trigger` 的侧面面板实现，只做功能；「在下方添加」应展开独立的新侧栏（复用一级面板），不能朝内（右侧）内嵌展开；面板尺寸按 DocEditor 参数。
+
+| 项 | 调整 |
+| --- | --- |
+| 侧栏实现 | 抛弃自研 hover 容器，恢复 `shared/component/trigger.tsx` 的侧栏方案：外层 `Trigger` hover 图标 → 内层 `NavMenu` 以 `position="left"` 在图标左侧展开面板；空行使用内层 `Trigger` 展示 `InsertList` |
+| 侧栏方向 | 面板统一在块左侧展开（`position="left"`），不再向块内/右侧展开 |
+| 在下方添加 | `NavMenuItem.popup` 改为独立的 `Trigger position="left"` 面板：hover 该项时在一级面板更左侧展开新的独立侧栏（复用同一插入列表渲染，`renderInsertList`），并对视口左边缘做了 clamp（`alignLeft = 8 + 240 - rect.left`） |
+| 面板尺寸 | 对齐 DocEditor `doc-trigger-menu`：`width: 240px`、`padding: 7px`、`bg-1` + 1px 边框 + 4px 圆角 + 4px 阴影；signal 区 `border-bottom` 分割线、项 `margin: 4px 8px; padding: 0 6px`；banner 项 `margin: 5px 0; padding: 5px 10px`；图标项 `font-size: 16px` |
+| 图标 | 保持 30x30、边框/圆角/阴影（对齐 `doc-icon-container`） |
+
+浏览器实测（1440x900 Chrome CDP）：
+- hover 块 → 图标 `x=298,y=102,30x30`，块 `x=333,y=103`
+- 点击图标 → 面板 `x=50,y=3,240x228`（图标左侧），signal 区与 banner 区由分割线分隔
+- hover「在下方添加」→ 二级面板 `x=8,y=66,240x273`（一级面板左侧贴边）
+- 截图 `/tmp/bk-final.png` 形态与 DocEditor 一致
+
+测试：navigator 4 suites / 33 tests；tsc / ESLint 通过。
+
+### 11.13 第五轮修订（hover 展开、面板对齐 DocEditor、H1/H2/H3 拆分）
+
+| 问题 | 原因 | 修复 |
+| --- | --- | --- |
+| 普通文本块 hover 也是 `+` | `TextPlugin` 的 simple 对 `text` 总返回 `TextIcon`(旧图标) + `EmptyLineNavPlugin` 的 simple 加号兜底 | `EmptyLineNavPlugin` simple 改为 Arco `IconPlus`（与 DocEditor「在下方添加」+ 同款，尺寸继承 `.block-kit-x-nav-icon` 16px）；`TextPlugin` simple 仅对**非空** text 块返回 `T` 图标（`shared/icons/text.tsx` 改为 DocEditor `icons/text.tsx` 的 T 字形 path）；空 text 块不返回，由 `IconPlus` 兜底 |
+| 面板里多出一条横线 | signal 区 `.block-kit-x-nav-signal-menus` 自带 `border-bottom`，actions-menu 又插了一条 `NavMenuDivider` | 去掉 signal 后的 `NavMenuDivider`，只保留 `border-bottom` 一条分割线 |
+| 图标/菜单区域尺寸不对 | signal 项写死 30×30、居中；菜单项间距与 DocEditor 不一致 | 对齐 DocEditor 实测：`.block-kit-x-nav-signal-menu` `margin: 4px 8px; padding: 0 6px; font-size:16px; line-height:24px`（实际渲染约 28×24）；`.block-kit-x-nav-menu` `margin: 5px 0; padding: 5px 10px; font-size:14px`；`.block-kit-x-nav-banner-menus` `padding-top:2px`；面板 `width:240px; padding:7px;` 边框/圆角/阴影对齐 `doc-trigger-menu` |
+| hover 不展开、要点击才展开 | 图标点击才 `setMenuPopupVisible(!menuPopupVisible)`，且点击与选中耦合 | 图标 `onMouseEnter` 打开面板、`onMouseLeave` 延迟 200ms 收起（给移入面板的缓冲，面板 onMouseEnter 会清除）；点击图标只做选中整块（DocEditor `onSelect` 语义） |
+| H2 / H3 不显示 | signal 按「块类型」渲染，heading 只有一个 key，`BLOCK_META[heading]` 只有 H1 | `renderSignalList` 对 `heading` 拆成 3 项 `HEADING_SIGNAL_ITEMS`（h1/h2/h3，`merge.level` 分别为 h1/h2/h3），其余目标类型保持一项 |
+
+浏览器实测（`localhost:8080/blocks.html`，1440×900）：
+- hover 文本块 → 出现 T 图标；鼠标移到图标上**无需点击**即展开侧栏面板
+- 面板 signal 区：`标题1 / 标题2 / 标题3 / 无序列表 / 代码块 / 有序列表`（text 当前类型自身不出现，不可转换类型隐藏）
+- banner 区：`复制 / 剪切 / 删除 / 在下方添加`，仅一条分割线
+- 空文本块 → 图标为 `+`（IconPlus）
+
+测试：navigator 4 suites / 33 tests 通过；tsc / ESLint 通过。
+
+### 11.14 第六轮修订（恢复 Trigger 原生 hover 保持，修复图标→菜单消失）
+
+用户反馈：从 icon 移动到 menu 上整个面板消失；旧实现（commit 738bbcd）不会这样。
+
+**根因**：上一轮给图标 `IconDom` 加了手写 `onMouseEnter/onMouseLeave` + 200ms 定时器 `setMenuPopupVisible(false)`，当鼠标移出图标进入菜单时这个定时器不会被取消，导致面板被关掉。而 `Trigger` 本身已提供保持机制：popup 节点自带 `onMouseEnter={onPopupMouseEnter}`（清除 leave timer）与 `onMouseLeave={onPopupMouseLeave}`。
+
+**修复**（`nav-trigger.tsx` / `nav-menu.tsx`）：
+- 去掉图标上的手动 hover 定时器与 `menuPopupVisible` 状态
+- 内层 `Trigger`（`NavMenu` 与空行 `InsertList` 的 Trigger）改为 `uncontrolled`：hover 图标自动展示菜单；popup 节点的 `onPopupMouseEnter` 清除 leave timer，鼠标移到菜单上保持展开
+- `click` 图标只做选中整块（`Entry BLOCK`），不再 toggle 菜单
+- 菜单动作执行后 `closePopup()` 走外层 `Trigger` 的 `setIconVisible(false)`，面板与图标一起收起
+
+浏览器实测（`localhost:8080/blocks.html`，Chrome CDP）：
+1. hover 块 → 图标出现
+2. hover 图标 → 菜单展开（2 个 trigger popup：图标 + 菜单）
+3. 鼠标从图标分步移动到菜单 → 菜单保持打开
+4. 移出到远处 → 菜单 + 图标关闭
+5. 在菜单上点击「复制」→ 菜单与图标关闭（动作已执行）
+
+测试：navigator 4 suites / 33 tests 通过；tsc / ESLint 通过。

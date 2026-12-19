@@ -1,70 +1,61 @@
 @import '../../../node_modules/@block-kit/utils/dist/style/vars';
 
+// 侧栏面板: 对齐 DocEditor doc-trigger-menu (width 240px, padding 7px)
 .block-kit-x-nav-menus {
-  @include frame-box;
-
-  border-radius: 3px;
+  background-color: var(--color-bg-1);
+  border: 1px solid var(--color-border-2);
+  border-radius: 4px;
+  box-shadow: 0 0 4px var(--color-border-2);
   box-sizing: border-box;
-  min-width: 200px;
-  padding: 8px;
+  color: var(--color-text-1);
+  padding: 7px;
+  width: 240px;
 }
 
-// 菜单整体: signal 图标区 + banner 列表区
-.block-kit-x-nav-trigger-menu {
-  box-sizing: border-box;
-}
-
+// signal 区: 唯一的分割线由 border-bottom 提供 (DocEditor 没有额外的 divider 线)
 .block-kit-x-nav-signal-menus {
+  border-bottom: 1px solid var(--color-border-2);
+  box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
+  padding-bottom: 5px;
+  padding-top: 2px;
 }
 
 .block-kit-x-nav-signal-menu {
-  align-items: center;
   border-radius: 3px;
   box-sizing: border-box;
   color: var(--color-text-2);
   cursor: pointer;
-  display: flex;
+  flex-shrink: 0;
   font-size: 16px;
-  height: 30px;
-  justify-content: center;
-  width: 30px;
+  line-height: 24px;
+  margin: 4px 8px;
+  padding: 0 6px;
 
   &:hover {
-    background-color: var(--color-fill-1);
+    background-color: var(--color-fill-2);
     color: rgb(var(--arcoblue-6));
   }
+}
 
-  &.block-kit-x-nav-signal-menu-disabled {
-    color: var(--color-text-4);
-    cursor: not-allowed;
-    opacity: 0.4;
-
-    &:hover {
-      background-color: transparent;
-      color: var(--color-text-4);
-    }
-  }
+.block-kit-x-nav-banner-menus {
+  padding-top: 2px;
 }
 
 .block-kit-x-nav-menu {
   align-items: center;
   border-radius: 3px;
   box-sizing: border-box;
+  color: var(--color-text-1);
   cursor: pointer;
   display: flex;
   font-size: 14px;
-  padding: 6px 8px;
-
-  .arco-icon {
-    flex-shrink: 0;
-    margin-right: 6px;
-  }
+  margin: 5px 0;
+  padding: 5px 10px;
 
   &:hover {
-    background-color: var(--color-fill-1);
+    background-color: var(--color-fill-2);
   }
 
   &.block-kit-x-nav-menu-danger {
@@ -75,14 +66,10 @@
     }
   }
 
-  &.block-kit-x-nav-menu-disabled {
-    color: var(--color-text-4);
-    cursor: not-allowed;
-    opacity: 0.6;
-
-    &:hover {
-      background-color: transparent;
-    }
+  .arco-icon {
+    flex-shrink: 0;
+    font-size: 16px;
+    margin-right: 6px;
   }
 }
 
@@ -91,7 +78,12 @@
   display: flex;
   flex-shrink: 0;
   font-size: 16px;
-  margin-right: 8px;
+  justify-content: center;
+  margin-right: 6px;
+
+  .arco-icon {
+    margin-right: 0;
+  }
 }
 
 .block-kit-x-nav-menu-name {
@@ -109,13 +101,10 @@
   opacity: 0.6;
 }
 
+// 分割线: 仅用于 banner 内「在下方添加」前的分隔 (DocEditor menu.scss 的 doc-trigger-menu-cut)
 .block-kit-x-nav-divider {
-  background-color: var(--color-border-1);
+  background-color: var(--color-border-2);
   height: 1px;
   margin: 4px 0;
-}
-
-// 二级弹层(在下方添加)沿用主菜单外观
-.block-kit-x-nav-trigger-inset {
-  z-index: 1001;
+  width: 100%;
 }

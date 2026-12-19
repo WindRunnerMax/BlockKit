@@ -21,7 +21,7 @@ export { DEFINE_QUOTE_TYPE, QUOTE_KEY } from "./quote/types";
 export { useFocusedInState } from "./shared/hooks/use-focus-in";
 export { useRectAdapterEffect } from "./shared/hooks/use-rect-adapter";
 export { BlockConvert } from "./shared/modules/block-convert";
-export { st } from "./shared/modules/shared-types";
+export { z } from "./shared/modules/z";
 export { getBlockText } from "./shared/utils/clipboard";
 export { getMountRect } from "./shared/utils/dom";
 export { inheritLineProperties } from "./shared/utils/input";

@@ -1,7 +1,5 @@
 import {
   IconApps,
-  IconArrowFall,
-  IconArrowRise,
   IconCodeSquare,
   IconCopy,
   IconDelete,
@@ -12,211 +10,196 @@ import {
   IconOrderedList,
   IconPlus,
   IconQuote,
-  IconRight,
+  IconScissor,
   IconUnorderedList,
 } from "@arco-design/web-react/icon";
 import type { BlockModule } from "@block-kit/x-json";
+import type { ReactNode } from "react";
 
 import { BULLET_KEY } from "../../bullet/types";
 import { CODE_KEY } from "../../code/types";
 import { HEADING_KEY } from "../../heading/types";
 import { ORDERED_KEY } from "../../ordered/types";
 import { QUOTE_KEY } from "../../quote/types";
-import { Trigger } from "../../shared/component/trigger";
+import { insertBlocksAt } from "../../shared/utils/block-create";
 import { TABLE_KEY } from "../../table/types";
 import { TEXT_KEY } from "../../text/types";
+import { NavMenuDivider, NavMenuItem } from "../components/nav-menu";
 import type { NavigatorContext, NavigatorPlugin } from "../types";
-import {
-  canConvertTo,
-  canMoveDown,
-  canMoveUp,
-  convertBlock,
-  deleteBlock,
-  insertBelow,
-  moveBlockDown,
-  moveBlockUp,
-} from "./actions";
+import { convertBlock, deleteBlock, getConvertibleKeys } from "./actions";
 
-/** signal 区图标按钮配置 */
+/** 块类型对应的菜单图标与文案 */
+const BLOCK_META: Record<string, { icon: ReactNode; text: string }> = {
+  [TEXT_KEY]: { icon: <IconObliqueLine />, text: "文本" },
+  [HEADING_KEY]: { icon: <IconH1 />, text: "标题" },
+  [QUOTE_KEY]: { icon: <IconQuote />, text: "引用块" },
+  [BULLET_KEY]: { icon: <IconUnorderedList />, text: "无序列表" },
+  [ORDERED_KEY]: { icon: <IconOrderedList />, text: "有序列表" },
+  [CODE_KEY]: { icon: <IconCodeSquare />, text: "代码块" },
+  [TABLE_KEY]: { icon: <IconApps />, text: "表格" },
+};
+
+/** 可插入的块类型顺序 */
+const INSERT_TYPES: (keyof BlockModule)[] = [
+  TEXT_KEY,
+  HEADING_KEY,
+  QUOTE_KEY,
+  BULLET_KEY,
+  ORDERED_KEY,
+  CODE_KEY,
+  TABLE_KEY,
+];
+
+/**
+ * 渲染「在下方添加」类型列表
+ * - 按插入顺序复用块类型定义, 仅展示已注册的块类型
+ * @param context 导航上下文
+ */
+const renderInsertList = (context: NavigatorContext) => {
+  const { editor, state, closePopup } = context;
+  const types = INSERT_TYPES.filter(type => !!editor.plugin.map[type]);
+  return (
+    <>
+      {types.map(type => {
+        const meta = BLOCK_META[type] || { icon: <IconPlus />, text: String(type) };
+        const onInsert = () => {
+          const parent = state.parent;
+          if (!parent) return void 0;
+          insertBlocksAt(editor, parent.id, state.index + 1, [type]);
+          closePopup();
+        };
+        return <NavMenuItem key={type} icon={meta.icon} text={meta.text} onClick={onInsert} />;
+      })}
+    </>
+  );
+};
+
+/** signal 转换项: 一个块类型可拆成多个目标 (如 heading 的 h1/h2/h3) */
 type SignalItem = {
-  key: string;
-  icon: React.ReactNode;
+  /** 目标块类型 */
   type: keyof BlockModule;
-  level?: string;
-};
-
-/** banner 区菜单项配置 */
-type BannerItem = {
-  key: string;
-  icon: React.ReactNode;
+  /** 目标块的字段 merge (如 heading 的 level) */
+  merge?: Record<string, unknown>;
+  /** 图标 */
+  icon: ReactNode;
+  /** 文案 */
   text: string;
-  type: keyof BlockModule;
+  /** 唯一 key */
+  key: string;
 };
 
-/** 可转换的块类型 */
-const SIGNAL_ITEMS: SignalItem[] = [
-  { key: "text", icon: <IconObliqueLine />, type: TEXT_KEY },
-  { key: "h1", icon: <IconH1 />, type: HEADING_KEY, level: "h1" },
-  { key: "h2", icon: <IconH2 />, type: HEADING_KEY, level: "h2" },
-  { key: "h3", icon: <IconH3 />, type: HEADING_KEY, level: "h3" },
-  { key: "quote", icon: <IconQuote />, type: QUOTE_KEY },
-  { key: "bullet", icon: <IconUnorderedList />, type: BULLET_KEY },
-  { key: "ordered", icon: <IconOrderedList />, type: ORDERED_KEY },
-];
-
-/** 可插入的块类型 */
-const BANNER_ITEMS: BannerItem[] = [
-  { key: "text", icon: <IconObliqueLine />, text: "文本", type: TEXT_KEY },
-  { key: "heading", icon: <IconH1 />, text: "标题", type: HEADING_KEY },
-  { key: "quote", icon: <IconQuote />, text: "引用块", type: QUOTE_KEY },
-  { key: "bullet", icon: <IconUnorderedList />, text: "无序列表", type: BULLET_KEY },
-  { key: "ordered", icon: <IconOrderedList />, text: "有序列表", type: ORDERED_KEY },
-  { key: "code", icon: <IconCodeSquare />, text: "代码块", type: CODE_KEY },
-  { key: "table", icon: <IconApps />, text: "表格", type: TABLE_KEY },
+/** 标题的 signal 项: 按级别拆分为 h1/h2/h3 */
+const HEADING_SIGNAL_ITEMS: SignalItem[] = [
+  { key: "h1", type: HEADING_KEY, merge: { level: "h1" }, icon: <IconH1 />, text: "标题1" },
+  { key: "h2", type: HEADING_KEY, merge: { level: "h2" }, icon: <IconH2 />, text: "标题2" },
+  { key: "h3", type: HEADING_KEY, merge: { level: "h3" }, icon: <IconH3 />, text: "标题3" },
 ];
 
 /**
- * 渲染 signal 区图标按钮
- * @param props 配置
+ * 渲染块转换列表
+ * - 仅展示可转换的目标 (由 BlockConvert 对比类型定义得出), 不可用目标直接隐藏
+ * - heading 拆分为 h1 / h2 / h3 三个图标项
+ * @param context 导航上下文
  */
-const SignalMenu = (props: { icon: React.ReactNode; disabled?: boolean; onClick: () => void }) => (
-  <div
-    className={`block-kit-x-nav-signal-menu${
-      props.disabled ? " block-kit-x-nav-signal-menu-disabled" : ""
-    }`}
-    onClick={props.disabled ? void 0 : props.onClick}
-  >
-    {props.icon}
-  </div>
-);
+const renderSignalList = (context: NavigatorContext) => {
+  const { editor, state, closePopup } = context;
+  const convertible = getConvertibleKeys(state);
+  const items: ReactNode[] = [];
+  for (const type of convertible) {
+    if (type === HEADING_KEY) {
+      for (const item of HEADING_SIGNAL_ITEMS) {
+        const onConvert = () => {
+          convertBlock(editor, state, item.type, item.merge);
+          closePopup();
+        };
+        items.push(
+          <div
+            key={item.key}
+            className="block-kit-x-nav-signal-menu"
+            title={item.text}
+            onMouseDown={e => e.preventDefault()}
+            onClick={onConvert}
+          >
+            {item.icon}
+          </div>
+        );
+      }
+      continue;
+    }
+    const meta = BLOCK_META[type] || { icon: <IconPlus />, text: String(type) };
+    const onConvert = () => {
+      convertBlock(editor, state, type);
+      closePopup();
+    };
+    items.push(
+      <div
+        key={type}
+        className="block-kit-x-nav-signal-menu"
+        title={meta.text}
+        onMouseDown={e => e.preventDefault()}
+        onClick={onConvert}
+      >
+        {meta.icon}
+      </div>
+    );
+  }
+  return items;
+};
 
 /**
- * 渲染 banner 区菜单项
- * @param props 配置
+ * 渲染块操作菜单
+ * - signal 区: 块类型转换 (图标按钮)
+ * - banner 区: 复制 / 剪切 / 删除 / 在下方添加
+ * @param context 导航上下文
  */
-const BannerMenu = (props: {
-  icon: React.ReactNode;
-  text: string;
-  danger?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-}) => (
-  <div
-    className={`block-kit-x-nav-menu${props.danger ? " block-kit-x-nav-menu-danger" : ""}${
-      props.disabled ? " block-kit-x-nav-menu-disabled" : ""
-    }`}
-    onClick={props.disabled ? void 0 : props.onClick}
-  >
-    <span className="block-kit-x-nav-menu-icon">{props.icon}</span>
-    <span className="block-kit-x-nav-menu-name">{props.text}</span>
-  </div>
-);
+const renderMenu = (context: NavigatorContext) => {
+  const { editor, state, closePopup, restoreSelection } = context;
+  const onCopy = () => {
+    restoreSelection();
+    editor.clipboard.copy();
+    closePopup();
+  };
+  const onCut = () => {
+    restoreSelection();
+    editor.clipboard.cut();
+    closePopup();
+  };
+  const onDelete = () => {
+    deleteBlock(editor, state);
+    closePopup();
+  };
+
+  const signalItems = renderSignalList(context);
+  return (
+    <div className="block-kit-x-nav-panel-content">
+      {signalItems.length > 0 && <div className="block-kit-x-nav-signal-menus">{signalItems}</div>}
+      <div className="block-kit-x-nav-banner-menus">
+        <NavMenuItem icon={<IconCopy />} text="复制" onClick={onCopy} />
+        <NavMenuItem icon={<IconScissor />} text="剪切" onClick={onCut} />
+        <NavMenuItem icon={<IconDelete />} text="删除" danger onClick={onDelete} />
+        <NavMenuDivider />
+        <NavMenuItem
+          icon={<IconPlus />}
+          text="在下方添加"
+          popup={() => renderInsertList(context)}
+        />
+      </div>
+    </div>
+  );
+};
 
 /**
  * 块操作菜单插件
- * - signal 区: 块类型转换(图标按钮)
- * - banner 区: 复制 / 剪切 / 上移 / 下移 / 删除 / 在下方添加
+ * - 为所有块提供操作面板内容 (menu): signal 块类型转换 + banner 操作项
+ * - 空行由 NavTrigger 直接展示「在下方添加」类型列表, 不走这里
+ * - 只读模式下不渲染菜单
  */
 export const BlockActionNavPlugin: NavigatorPlugin = {
   __PRIORITY__renderNavigator: 999,
   renderNavigator: () => ({
-    menu: (context: NavigatorContext) => {
-      const { editor, state, closePopup, restoreSelection } = context;
-      const readonly = editor.state.isReadonly();
-      const run = (action: () => void) => {
-        action();
-        closePopup();
-      };
-      const onCopy = () => {
-        restoreSelection();
-        editor.clipboard.copy();
-        closePopup();
-      };
-      const onCut = () => {
-        restoreSelection();
-        editor.clipboard.cut();
-        closePopup();
-      };
-      const onConvert = (type: keyof BlockModule, level?: string) => {
-        convertBlock(editor, state, type, level ? { level } : void 0);
-        closePopup();
-      };
-      const onInsert = (type: keyof BlockModule) => {
-        insertBelow(editor, state, type);
-        closePopup();
-      };
-
-      return (
-        <div className="block-kit-x-nav-trigger-menu" key="actions">
-          <div className="block-kit-x-nav-signal-menus">
-            {SIGNAL_ITEMS.map(item => (
-              <SignalMenu
-                key={item.key}
-                icon={item.icon}
-                disabled={readonly || !canConvertTo(state, item.type)}
-                onClick={() => onConvert(item.type, item.level)}
-              />
-            ))}
-          </div>
-          <div className="block-kit-x-nav-divider" />
-          <div className="block-kit-x-nav-banner-menus">
-            <BannerMenu icon={<IconCopy />} text="复制" disabled={readonly} onClick={onCopy} />
-            <BannerMenu
-              icon={<IconObliqueLine />}
-              text="剪切"
-              disabled={readonly}
-              onClick={onCut}
-            />
-            <BannerMenu
-              icon={<IconArrowRise />}
-              text="上移"
-              disabled={readonly || !canMoveUp(state)}
-              onClick={() => run(() => moveBlockUp(editor, state))}
-            />
-            <BannerMenu
-              icon={<IconArrowFall />}
-              text="下移"
-              disabled={readonly || !canMoveDown(state)}
-              onClick={() => run(() => moveBlockDown(editor, state))}
-            />
-            <BannerMenu
-              icon={<IconDelete />}
-              text="删除"
-              danger
-              disabled={readonly}
-              onClick={() => run(() => deleteBlock(editor, state))}
-            />
-            <div className="block-kit-x-nav-divider" />
-            <Trigger
-              popupClassName="block-kit-x-nav-trigger-inset"
-              position="right"
-              popupAlign={{ top: 0, left: 10 }}
-              popup={() => (
-                <div className="block-kit-x-nav-menus" onMouseDown={e => e.preventDefault()}>
-                  {BANNER_ITEMS.map(item => (
-                    <BannerMenu
-                      key={item.key}
-                      icon={item.icon}
-                      text={item.text}
-                      onClick={() => onInsert(item.type)}
-                    />
-                  ))}
-                </div>
-              )}
-            >
-              <div className="block-kit-x-nav-menu block-kit-x-nav-menu-more">
-                <span className="block-kit-x-nav-menu-icon">
-                  <IconPlus />
-                </span>
-                <span className="block-kit-x-nav-menu-name">在下方添加</span>
-                <span className="block-kit-x-nav-menu-suffix">
-                  <IconRight />
-                </span>
-              </div>
-            </Trigger>
-          </div>
-        </div>
-      );
+    menu: context => {
+      if (context.editor.state.isReadonly()) return null;
+      return renderMenu(context);
     },
   }),
 };

@@ -1,4 +1,4 @@
-import { st } from "../../shared/modules/shared-types";
+import { z } from "../../shared/modules/z";
 
 export const TABLE_KEY = "table" as const;
 export const TABLE_CELL_KEY = "table-cell" as const;
@@ -11,12 +11,12 @@ export type CellConfig = {
 };
 
 export const DEFINE_TABLE_TYPE = {
-  type: st.string(TABLE_KEY),
-  size: st.array<[rows: number, cols: number]>([2, 2]),
-  config: st.array<CellConfig[]>([]),
+  type: z.string(TABLE_KEY),
+  size: z.array<[rows: number, cols: number]>([2, 2]),
+  config: z.array<CellConfig[]>([]),
 };
 
-export type TableBlockDataType = st.infer<typeof DEFINE_TABLE_TYPE>;
+export type TableBlockDataType = z.infer<typeof DEFINE_TABLE_TYPE>;
 
 declare module "@block-kit/x-json/dist/es/types/interface" {
   interface BlockModule {

@@ -86,7 +86,7 @@ export class CodeXPlugin extends BlockXPlugin {
 
   public renderNavigator(): NavigatorResult {
     return {
-      icon: context => {
+      simple: context => {
         if (context.state.type !== CODE_KEY) return void 0;
         return { el: <IconCodeSquare />, position: "lt" };
       },

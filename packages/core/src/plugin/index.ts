@@ -61,7 +61,7 @@ export class Plugin {
       }
       this.current = Object.values(map);
       for (const plugin of this.current) {
-        // 注入编辑器实例, 避免约定全局静态注入的模式
+        // 绑定编辑器实例, 避免全局静态注入的模式
         plugin.editor = this.editor;
         plugin.setup();
       }

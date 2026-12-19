@@ -1,15 +1,15 @@
 import type { DeltaOp } from "@block-kit/x-json";
 
-import { st } from "../../shared/modules/shared-types";
+import { z } from "../../shared/modules/z";
 
 export const TEXT_KEY = "text";
 
 export const DEFINE_TEXT_TYPE = {
-  type: st.string(TEXT_KEY),
-  delta: st.array<DeltaOp[]>([]),
+  type: z.string(TEXT_KEY),
+  delta: z.array<DeltaOp[]>([]),
 };
 
-export type TextBlockDataType = st.infer<typeof DEFINE_TEXT_TYPE>;
+export type TextBlockDataType = z.infer<typeof DEFINE_TEXT_TYPE>;
 
 export type TextXPluginOptions = {
   filterXSS?: (link: string) => string;

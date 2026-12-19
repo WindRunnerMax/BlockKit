@@ -7,8 +7,9 @@ import type { ReactBlockContext } from "@block-kit/x-react";
 import { BlockXPlugin } from "@block-kit/x-react";
 
 import type { NavigatorResult } from "../navigator/types";
+import { BlockConvert } from "../shared/modules/block-convert";
 import { Table } from "./component/table";
-import { TABLE_KEY } from "./types/index";
+import { DEFINE_TABLE_TYPE, TABLE_KEY } from "./types/index";
 import { deserializeTable, serializeTable } from "./utils/clipboard";
 import { onTableKeydown } from "./utils/keydown";
 
@@ -16,6 +17,7 @@ export class TableXPlugin extends BlockXPlugin {
   public key: string = TABLE_KEY;
 
   public setup(): void {
+    BlockConvert.register(this.editor, TABLE_KEY, DEFINE_TABLE_TYPE);
     this.editor.event.on(EDITOR_EVENT.KEY_DOWN, this.onKeydown, 90);
   }
 
@@ -40,7 +42,7 @@ export class TableXPlugin extends BlockXPlugin {
 
   public renderNavigator(): NavigatorResult {
     return {
-      icon: context => {
+      simple: context => {
         if (context.state.type !== TABLE_KEY) return void 0;
         return { el: <IconApps />, position: "lt" };
       },

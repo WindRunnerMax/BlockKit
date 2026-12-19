@@ -1,16 +1,16 @@
 import type { DeltaOp } from "@block-kit/x-json";
 
-import { st } from "../../shared/modules/shared-types";
+import { z } from "../../shared/modules/z";
 
 export const CODE_KEY = "code" as const;
 
 export const DEFINE_CODE_TYPE = {
-  type: st.string(CODE_KEY),
-  language: st.string(),
-  delta: st.array<DeltaOp[]>([]),
+  type: z.string(CODE_KEY),
+  language: z.string(),
+  delta: z.array<DeltaOp[]>([]),
 };
 
-export type CodeBlockDataType = st.infer<typeof DEFINE_CODE_TYPE>;
+export type CodeBlockDataType = z.infer<typeof DEFINE_CODE_TYPE>;
 
 declare module "@block-kit/x-json/dist/es/types/interface" {
   interface BlockModule {

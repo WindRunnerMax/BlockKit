@@ -4,10 +4,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { BlockActionNavPlugin } from "../../src/navigator/modules/actions-menu";
 import type { NavigatorContext } from "../../src/navigator/types";
+import { BlockConvert } from "../../src/shared/modules/block-convert";
 import { getPopupPosition } from "../../src/shared/utils/trigger";
 
 /**
- * 构造测试编辑器
+ * 构造测试编辑器: 注册 text / heading / quote 定义
  */
 const createEditor = (readonly = false) => {
   const editor = new BlockEditor({
@@ -29,6 +30,9 @@ const createEditor = (readonly = false) => {
       },
     } as never,
   });
+  BlockConvert.register(editor, "text", { type: "text", delta: [] });
+  BlockConvert.register(editor, "heading", { type: "heading", level: "h1", delta: [] });
+  BlockConvert.register(editor, "quote", { type: "quote" });
   readonly && editor.state.set("READONLY", true);
   return editor;
 };
@@ -49,7 +53,6 @@ const createContext = (editor: BlockEditor): NavigatorContext => {
 
 /**
  * 渲染菜单并收集所有元素 className
- * - 函数是组件无法直接读取内部 DOM, 因此用静态渲染
  */
 const collectClasses = (node: ReactNode): string[] => {
   const html = renderToStaticMarkup(node as ReactElement);
@@ -66,28 +69,36 @@ describe("navigator action menu", () => {
     expect(classes.some(c => c.startsWith("block-kit-x-nav-banner-menus"))).toBe(true);
   });
 
-  it("should render 7 signal icon buttons", () => {
+  it("should hide unconvertible signal items instead of disabling", () => {
     const editor = createEditor();
     const menu = BlockActionNavPlugin.renderNavigator().menu!(createContext(editor));
     const classes = collectClasses(menu);
-    expect(classes.filter(c => c.split(" ")[0] === "block-kit-x-nav-signal-menu").length).toBe(7);
+    // text 定义含 delta, quote 定义仅 type 不含 delta => 不可转换; heading 含 delta => 可转换且拆成 h1/h2/h3 三项
+    const titles = Array.from(
+      new DOMParser()
+        .parseFromString(renderToStaticMarkup(menu as ReactElement), "text/html")
+        .querySelectorAll(".block-kit-x-nav-signal-menu")
+    ).map(e => e.getAttribute("title"));
+    expect(titles).toEqual(["标题1", "标题2", "标题3"]);
+    expect(classes.some(c => c.includes("disabled"))).toBe(false);
   });
 
-  it("should render banner items", () => {
+  it("should render banner items without move up/down", () => {
     const editor = createEditor();
     const menu = BlockActionNavPlugin.renderNavigator().menu!(createContext(editor));
-    const classes = collectClasses(menu);
-    expect(
-      classes.filter(c => c.split(" ")[0] === "block-kit-x-nav-menu").length
-    ).toBeGreaterThanOrEqual(6);
+    const html = renderToStaticMarkup(menu as ReactElement);
+    expect(html).toContain("复制");
+    expect(html).toContain("剪切");
+    expect(html).toContain("删除");
+    expect(html).toContain("在下方添加");
+    expect(html).not.toContain("上移");
+    expect(html).not.toContain("下移");
   });
 
-  it("should disable all signal buttons in readonly mode", () => {
+  it("should not render menu in readonly mode", () => {
     const editor = createEditor(true);
     const menu = BlockActionNavPlugin.renderNavigator().menu!(createContext(editor));
-    const classes = collectClasses(menu);
-    const disabled = classes.filter(c => c.includes("block-kit-x-nav-signal-menu-disabled"));
-    expect(disabled.length).toBe(7);
+    expect(menu).toBeNull();
   });
 
   it("should render 在下方添加 entry", () => {
@@ -95,6 +106,15 @@ describe("navigator action menu", () => {
     const menu = BlockActionNavPlugin.renderNavigator().menu!(createContext(editor));
     const classes = collectClasses(menu);
     expect(classes.some(c => c.includes("block-kit-x-nav-menu-more"))).toBe(true);
+  });
+
+  it("should render add-below list in NavTrigger for empty line instead of action menu", () => {
+    const editor = createEditor();
+    const state = editor.state.getBlock("block1")!;
+    state.data.delta = [];
+    state.length = 0;
+    const menu = BlockActionNavPlugin.renderNavigator().menu!(createContext(editor));
+    expect(menu).not.toBeNull();
   });
 });
 

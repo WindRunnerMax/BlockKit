@@ -7,12 +7,16 @@ import type { ReactBlockContext } from "@block-kit/x-react";
 import { BlockXModel, BlockXPlugin } from "@block-kit/x-react";
 
 import type { NavigatorResult } from "../navigator/types";
-import { QUOTE_KEY } from "./types/index";
+import { BlockConvert } from "../shared/modules/block-convert";
+import { DEFINE_QUOTE_TYPE, QUOTE_KEY } from "./types/index";
 
 export class QuoteXPlugin extends BlockXPlugin {
   public key: string = QUOTE_KEY;
 
-  public setup(): void {}
+  public setup(): void {
+    BlockConvert.register(this.editor, QUOTE_KEY, DEFINE_QUOTE_TYPE);
+  }
+
   public destroy(): void {}
 
   public serialize(context: SerializeContext): boolean {
@@ -55,7 +59,7 @@ export class QuoteXPlugin extends BlockXPlugin {
 
   public renderNavigator(): NavigatorResult {
     return {
-      icon: context => {
+      simple: context => {
         if (context.state.type !== QUOTE_KEY) return void 0;
         return { el: <IconQuote /> };
       },

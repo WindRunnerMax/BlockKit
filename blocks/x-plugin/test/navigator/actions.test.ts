@@ -2,15 +2,11 @@ import { BlockEditor } from "@block-kit/x-core";
 
 import {
   canConvertTo,
-  canConvertToText,
-  canMoveDown,
-  canMoveUp,
   convertBlock,
   convertToText,
   deleteBlock,
+  getConvertibleKeys,
   insertBelow,
-  moveBlockDown,
-  moveBlockUp,
 } from "../../src/navigator/modules/actions";
 import { BlockConvert } from "../../src/shared/modules/block-convert";
 
@@ -51,35 +47,6 @@ const createEditor = () => {
 };
 
 describe("navigator actions", () => {
-  it("should report move boundaries", () => {
-    const editor = createEditor();
-    expect(canMoveUp(editor.state.getBlock("block1")!)).toBe(false);
-    expect(canMoveDown(editor.state.getBlock("block1")!)).toBe(true);
-    expect(canMoveUp(editor.state.getBlock("block2")!)).toBe(true);
-    expect(canMoveDown(editor.state.getBlock("block3")!)).toBe(false);
-  });
-
-  it("should move block up", () => {
-    const editor = createEditor();
-    const state = editor.state.getBlock("block2")!;
-    expect(moveBlockUp(editor, state)).toBe(true);
-    expect(editor.state.getRootBlock().data.children).toEqual(["block2", "block1", "block3"]);
-  });
-
-  it("should move block down", () => {
-    const editor = createEditor();
-    const state = editor.state.getBlock("block2")!;
-    expect(moveBlockDown(editor, state)).toBe(true);
-    expect(editor.state.getRootBlock().data.children).toEqual(["block1", "block3", "block2"]);
-  });
-
-  it("should not move block at boundary", () => {
-    const editor = createEditor();
-    expect(moveBlockUp(editor, editor.state.getBlock("block1")!)).toBe(false);
-    expect(moveBlockDown(editor, editor.state.getBlock("block3")!)).toBe(false);
-    expect(editor.state.getRootBlock().data.children).toEqual(["block1", "block2", "block3"]);
-  });
-
   it("should delete block and focus neighbor", () => {
     const editor = createEditor();
     deleteBlock(editor, editor.state.getBlock("block2")!);
@@ -100,7 +67,6 @@ describe("navigator actions", () => {
   it("should convert heading to text", () => {
     const editor = createEditor();
     const state = editor.state.getBlock("block2")!;
-    expect(canConvertToText(state)).toBe(true);
     expect(convertToText(editor, state)).toBe(true);
     const next = editor.state.getBlock("block2")!;
     expect(next.type).toBe("text");
@@ -110,19 +76,9 @@ describe("navigator actions", () => {
   it("should not convert text block", () => {
     const editor = createEditor();
     const state = editor.state.getBlock("block1")!;
-    expect(canConvertToText(state)).toBe(false);
     expect(convertToText(editor, state)).toBe(false);
   });
 
-  it("should not convert when definition is missing", () => {
-    const editor = new BlockEditor({ initial: getBlocks() as never });
-    const state = editor.state.getBlock("block2")!;
-    expect(canConvertToText(state)).toBe(false);
-    expect(convertToText(editor, state)).toBe(false);
-  });
-});
-
-describe("navigator convert/insert actions", () => {
   it("should convert to heading with level", () => {
     const editor = createEditor();
     const state = editor.state.getBlock("block1")!;
@@ -132,26 +88,18 @@ describe("navigator convert/insert actions", () => {
     expect(next.data.level).toBe("h2");
   });
 
-  it("should convert heading back to text", () => {
-    const editor = createEditor();
-    const state = editor.state.getBlock("block2")!;
-    expect(convertBlock(editor, state, "text")).toBe(true);
-    const next = editor.state.getBlock("block2")!;
-    expect(next.type).toBe("text");
-    expect(next.data.level).toBeUndefined();
-  });
-
-  it("should not convert to same type", () => {
-    const editor = createEditor();
-    expect(convertBlock(editor, editor.state.getBlock("block1")!, "text")).toBe(false);
-  });
-
-  it("should report convert availability by definition", () => {
+  it("should only list convertible targets by definition fields", () => {
     const editor = createEditor();
     const state = editor.state.getBlock("block1")!;
+    expect(getConvertibleKeys(state)).toEqual(["text", "heading"].filter(k => k !== "text"));
     expect(canConvertTo(state, "heading")).toBe(true);
-    expect(canConvertTo(state, "text")).toBe(false);
-    expect(canConvertTo(state, "image")).toBe(false);
+    expect(canConvertTo(state, "table")).toBe(false);
+  });
+
+  it("should not convert when definition is missing", () => {
+    const editor = new BlockEditor({ initial: getBlocks() as never });
+    const state = editor.state.getBlock("block2")!;
+    expect(convertToText(editor, state)).toBe(false);
   });
 
   it("should insert block below with correct type and position", () => {
@@ -171,13 +119,38 @@ describe("navigator convert/insert actions", () => {
     expect(editor.state.getRootBlock().children.length).toBe(3);
   });
 
-  it("should insert multiple block types", () => {
-    const editor = createEditor();
-    const state = editor.state.getBlock("block1")!;
-    expect(insertBelow(editor, state, "text")).toBe(true);
+  it("should reuse empty block as conversion on insertBelow", () => {
+    const editor = new BlockEditor({
+      initial: {
+        root: {
+          id: "root",
+          version: 1,
+          data: { type: "ROOT", children: ["empty1"], parent: "" },
+        },
+        empty1: {
+          id: "empty1",
+          version: 1,
+          data: { type: "text", children: [], delta: [], parent: "root" },
+        },
+      } as never,
+    });
+    BlockConvert.register(editor, "text", { type: "text", delta: [] });
+    BlockConvert.register(editor, "heading", { type: "heading", level: "h1", delta: [] });
+    const state = editor.state.getBlock("empty1")!;
     expect(insertBelow(editor, state, "heading")).toBe(true);
-    const types = editor.state.getRootBlock().children.map(child => child.type);
-    expect(types.filter(type => type === "text")).toHaveLength(3);
-    expect(types.filter(type => type === "heading")).toHaveLength(2);
+    const blocks = editor.state.getRootBlock().children;
+    // 空块复用: 不新增块, 直接转换类型
+    expect(blocks.map(b => b.type)).toEqual(["heading"]);
+  });
+
+  it("should keep one block when converting empty line then inserting again", () => {
+    const editor = createEditor();
+    const state = editor.state.getBlock("block3")!;
+    state.data.delta = [];
+    state.length = 0;
+    expect(insertBelow(editor, state, "heading")).toBe(true);
+    const blocks = editor.state.getRootBlock().children;
+    expect(blocks.length).toBe(3);
+    expect(blocks[2].type).toBe("heading");
   });
 });

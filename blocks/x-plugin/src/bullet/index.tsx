@@ -76,7 +76,7 @@ export class BulletXPlugin extends BlockXPlugin {
 
   public renderNavigator(): NavigatorResult {
     return {
-      icon: context => {
+      simple: context => {
         if (context.state.type !== BULLET_KEY) return void 0;
         return { el: <IconUnorderedList /> };
       },

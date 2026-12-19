@@ -1,9 +1,10 @@
 import { IconCopy } from "@arco-design/web-react/icon";
 
+import { NavMenuItem } from "../components/nav-menu";
 import type { NavigatorPlugin } from "../types";
 
 /**
- * 剪贴板菜单插件
+ * 剪贴板菜单插件 (可选, 默认插件已包含复制/剪切)
  * - 复制当前选区内容到剪贴板
  */
 export const ClipboardNavPlugin: NavigatorPlugin = {
@@ -11,22 +12,13 @@ export const ClipboardNavPlugin: NavigatorPlugin = {
     menu: context => {
       const { editor, closePopup, restoreSelection } = context;
       const readonly = editor.state.isReadonly();
+      if (readonly) return null;
       const onCopy = () => {
-        if (readonly) return void 0;
         restoreSelection();
         editor.clipboard.copy();
         closePopup();
       };
-      return (
-        <div
-          key="clipboard"
-          className={`block-kit-x-nav-menu${readonly ? " block-kit-x-nav-menu-disabled" : ""}`}
-          onClick={onCopy}
-        >
-          <IconCopy />
-          复制内容
-        </div>
-      );
+      return <NavMenuItem icon={<IconCopy />} text="复制内容" onClick={onCopy} />;
     },
   }),
 };

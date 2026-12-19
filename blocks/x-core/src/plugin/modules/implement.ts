@@ -15,14 +15,6 @@ import type {
 } from "../types/context";
 
 export abstract class CorePlugin {
-  /** 自动注入编辑器实例 */
-  public editor!: BlockEditor;
-
-  /**
-   * 构造函数
-   */
-  public constructor() {}
-
   /**
    * 插件唯一标识
    * - 渲染块结构时会匹配 Block 的 type 字段
@@ -31,12 +23,26 @@ export abstract class CorePlugin {
   public abstract readonly key: string;
 
   /**
+   * 自动注入编辑器实例
+   * - setup 生命周期可访问
+   */
+  public editor!: BlockEditor;
+
+  /**
+   * 构造函数
+   * - 初始化实例参数, 事件绑定到 setup 阶段处理
+   */
+  public constructor() {}
+
+  /**
    * 插件初始化时调度
+   * - 事件监听注册等操作, 与 destroy 方法对应
    */
   public abstract setup(): void;
 
   /**
    * 插件销毁时调度
+   * - 事件监听注销等操作, 对应 setup 方法中的操作
    */
   public abstract destroy(): void;
 

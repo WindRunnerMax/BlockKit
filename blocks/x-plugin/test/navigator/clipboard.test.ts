@@ -76,18 +76,15 @@ describe("navigator clipboard plugin", () => {
     expect(closed).toBe(1);
   });
 
-  it("should not copy in readonly mode", () => {
+  it("should not render menu in readonly mode", () => {
     const editor = createEditor(true);
     let copied = 0;
     editor.clipboard.copy = () => {
       copied++;
     };
     const context = createContext(editor);
-    const menu = ClipboardNavPlugin.renderNavigator().menu!(context) as React.ReactElement;
-    expect((menu.props as { className: string }).className).toContain(
-      "block-kit-x-nav-menu-disabled"
-    );
-    (menu.props as { onClick: () => void }).onClick();
+    const menu = ClipboardNavPlugin.renderNavigator().menu!(context);
+    expect(menu).toBeNull();
     expect(copied).toBe(0);
   });
 });

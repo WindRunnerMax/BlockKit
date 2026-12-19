@@ -1,15 +1,15 @@
 import type { DeltaOp } from "@block-kit/x-json";
 
-import { st } from "../../shared/modules/shared-types";
+import { z } from "../../shared/modules/z";
 
 export const BULLET_KEY = "bullet" as const;
 
 export const DEFINE_BULLET_TYPE = {
-  type: st.string(BULLET_KEY),
-  delta: st.array<DeltaOp[]>([]),
+  type: z.string(BULLET_KEY),
+  delta: z.array<DeltaOp[]>([]),
 };
 
-export type BulletBlockDataType = st.infer<typeof DEFINE_BULLET_TYPE>;
+export type BulletBlockDataType = z.infer<typeof DEFINE_BULLET_TYPE>;
 
 declare module "@block-kit/x-json/dist/es/types/interface" {
   interface BlockModule {

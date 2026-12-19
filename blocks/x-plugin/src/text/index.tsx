@@ -1,4 +1,3 @@
-import { IconPlus } from "@arco-design/web-react/icon";
 import { Priority } from "@block-kit/react";
 import { getId } from "@block-kit/utils";
 import type {
@@ -73,12 +72,12 @@ export class TextXPlugin extends BlockXPlugin {
   @Priority(99999)
   public renderNavigator(): NavigatorResult {
     return {
-      icon: context => {
+      // 文本块 hover 展示 T 图标; 空文本块不提供 (交给 EmptyLineNavPlugin 的加号)
+      simple: context => {
         const state = context.state;
-        if (state.type === TEXT_KEY) return { el: <TextIcon /> };
-        // 兜底: 空块展示加号图标, 其余交给对应类型的插件
-        if (!state.length && !state.children.length) return { el: <IconPlus /> };
-        return void 0;
+        if (state.type !== TEXT_KEY) return void 0;
+        if (!state.length && !state.children.length) return void 0;
+        return { el: <TextIcon /> };
       },
     };
   }

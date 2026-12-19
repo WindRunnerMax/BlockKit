@@ -95,7 +95,7 @@ export class OrderedXPlugin extends BlockXPlugin {
 
   public renderNavigator(): NavigatorResult {
     return {
-      icon: context => {
+      simple: context => {
         if (context.state.type !== ORDERED_KEY) return void 0;
         return { el: <IconOrderedList /> };
       },

@@ -1,16 +1,16 @@
 import type { DeltaOp } from "@block-kit/x-json";
 
-import { st } from "../../shared/modules/shared-types";
+import { z } from "../../shared/modules/z";
 
 export const HEADING_KEY = "heading" as const;
 
 export const DEFINE_HEADING_TYPE = {
-  type: st.string(HEADING_KEY),
-  delta: st.array<DeltaOp[]>([]),
-  level: st.string("h1"),
+  type: z.string(HEADING_KEY),
+  delta: z.array<DeltaOp[]>([]),
+  level: z.string("h1"),
 };
 
-export type HeadingBlockDataType = st.infer<typeof DEFINE_HEADING_TYPE>;
+export type HeadingBlockDataType = z.infer<typeof DEFINE_HEADING_TYPE>;
 
 declare module "@block-kit/x-json/dist/es/types/interface" {
   interface BlockModule {

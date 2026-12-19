@@ -56,7 +56,7 @@ export class HeadingXPlugin extends BlockXPlugin {
 
   public renderNavigator(): NavigatorResult {
     return {
-      icon: context => {
+      simple: context => {
         const state = context.state;
         if (state.type !== HEADING_KEY) return void 0;
         const data = state.data as BlockDataType<typeof HEADING_KEY>;
